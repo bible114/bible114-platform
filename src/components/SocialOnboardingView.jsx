@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { PLAN_TYPES, getVisibleBibleVersions } from '../data/bible_options';
 import { UNAFFILIATED_CHURCH_ID, UNAFFILIATED_CHURCH_NAME } from '../data/constants';
-import { CommunityMembershipCard } from './dashboard';
+import CommunityMembershipCard from './dashboard/CommunityMembershipCard';
 import { GuardianConsent, PolicyConsent } from './policies';
 import { createEmptyPolicyConsents } from '../data/servicePolicies';
 import { validateSignupConsent } from '../utils/signupConsent';

@@ -14,11 +14,7 @@ import { useAuth } from './hooks/useAuth';
 import Icon from './components/Icon';
 import MarkdownRenderer from './components/MarkdownRenderer';
 import LoginView from './components/LoginView';
-import PlanSelectionView from './components/PlanSelectionView';
-import GuestReaderView from './components/GuestReaderView';
 import PlatformPopupAd from './components/PlatformPopupAd';
-import SocialOnboardingView from './components/SocialOnboardingView';
-import { CommunityMembershipCard } from './components/dashboard';
 import { getPendingPersonalMigration, migrateChurchMemberToPersonal } from './utils/personalAccountMigration';
 import { normalizeOnboardingOrganizations } from './utils/onboardingOrganizations';
 import { loadCanonicalUserStateFromServer } from './utils/userStateSync';
@@ -34,6 +30,11 @@ import {
 const ChurchAdminView = lazy(() => import('./components/ChurchAdminView'));
 const PlatformAdminView = lazy(() => import('./components/PlatformAdminView'));
 const DashboardView = lazy(() => import('./components/DashboardView'));
+// 첫 화면(로그인 전) 묶음을 가볍게: 아래 화면들은 필요할 때 따로 받는다.
+const PlanSelectionView = lazy(() => import('./components/PlanSelectionView'));
+const GuestReaderView = lazy(() => import('./components/GuestReaderView'));
+const SocialOnboardingView = lazy(() => import('./components/SocialOnboardingView'));
+const CommunityMembershipCard = lazy(() => import('./components/dashboard/CommunityMembershipCard'));
 
 const UNAFFILIATED_FALLBACK_DEPARTMENTS = [{
     id: 'personal',
@@ -50,6 +51,12 @@ const needsInitialOnboarding = user => (
 const AdminLoadingFallback = () => (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center pb-20">
         <p className="text-slate-500 font-bold">관리자 화면 불러오는 중...</p>
+    </div>
+);
+
+const PageLoadingFallback = () => (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center pb-20">
+        <p className="text-slate-500 font-bold">불러오는 중...</p>
     </div>
 );
 
@@ -1110,7 +1117,9 @@ const App = () => {
 
     return (
         <>
-            {pageContent}
+            <Suspense fallback={<PageLoadingFallback />}>
+                {pageContent}
+            </Suspense>
             {loginTransitioning && (
                 <div role="status" aria-live="polite" className="fixed inset-0 z-[300] flex items-center justify-center bg-cream px-6">
                     <div className="text-center">

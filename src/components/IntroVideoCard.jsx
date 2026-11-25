@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 
 const VIDEO_ID = 'yrLSL6qIfAU';
 const VIDEO_TITLE = '성경통독 114 소개 영상';
-const THUMBNAIL_URL = `https://i.ytimg.com/vi/${VIDEO_ID}/maxresdefault.jpg`;
+const THUMBNAIL_URL = `https://i.ytimg.com/vi/${VIDEO_ID}/hqdefault.jpg`;
 const EMBED_URL = `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0&playsinline=1`;
 
 const IntroVideoCard = () => {
@@ -47,9 +47,10 @@ const IntroVideoCard = () => {
                     <img
                         src={THUMBNAIL_URL}
                         alt=""
-                        width="1280"
-                        height="720"
-                        loading="eager"
+                        width="480"
+                        height="270"
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                     />
                     <span className="absolute inset-0 bg-ink/15 transition group-hover:bg-ink/5" />
