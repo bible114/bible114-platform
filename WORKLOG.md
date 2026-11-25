@@ -121,3 +121,9 @@ git checkout -- src/App.jsx src/utils/statsUtils.js src/components/ChurchAdminVi
 3. 퀴즈 문항(상식 113 + 본문 연동 90일치) 신학적 검수 — 사용자 몫
 4. 달란트 전원 리셋 버튼 — 상점 실오픈 시 1회 실행
 5. 다음 설계 후보: 메모 하위 컬렉션 분리(T35 노출 이슈), roster 4행 경합의 서버 함수 해결, 라운드 10(미정 — 사용자 결정 대기)
+
+---
+
+## 2026-11-25 — Supabase 일시정지 복원·하루 한 번 깨우기 (요리사4)
+
+- Supabase `bible114's Project`(ejqnwajcvkvpcxechwzl)가 DB 무활동으로 자동 일시정지(INACTIVE)되어 카카오 로그인·가입·읽기 완료 저장이 멈춰 있었음. 대장이 11:3x Resume → 11:34 ACTIVE_HEALTHY, 함수 3개 정상 응답. 재발 방지로 맥미니 ijaeam launchd `net.bible114.supabase-keepalive`(매일 09:17, `scripts/supabase-keepalive.sh` 사본 `~/.local/bin/bible114-supabase-keepalive`, 키 `~/.config/bible114/supabase_anon_key`, 실패 시 hermes 텔레그램) 설치. 상세: `operations/Supabase점검_2026-11-25.md`.
