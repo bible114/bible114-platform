@@ -1302,7 +1302,7 @@ const LoginView = ({
             </div>
 
             {/* ═══ RIGHT — Login Card ══════════════════════════════════════════ */}
-            <div className="relative z-[1] flex flex-col items-center px-5 pb-10 lg:pt-[100px] lg:pb-10 lg:px-7 lg:pl-7 lg:justify-center">
+            <div className="relative z-[1] flex flex-col items-center px-6 pb-10 lg:pt-[100px] lg:pb-10 lg:pl-7 lg:pr-14 lg:justify-center">
                 <div
                     ref={loginCardRef}
                     className="mx-auto w-full max-w-sm lg:max-w-none bg-[#fbf7ee] border border-hairline rounded-lg p-7 lg:p-9"
@@ -1338,7 +1338,7 @@ const LoginView = ({
                         </button>
                     </nav>
                 </div>
-                <div className="w-full lg:hidden">
+                <div className="mt-5 w-full lg:hidden">
                     <NationalReadingRanking entries={nationalRanking} />
                 </div>
 

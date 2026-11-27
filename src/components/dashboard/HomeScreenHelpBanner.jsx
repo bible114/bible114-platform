@@ -32,7 +32,7 @@ const HomeScreenHelpBanner = () => {
         <aside className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 shadow-sm" aria-label="홈 화면 추가 안내">
             <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                    <p className="text-base font-black">📱 다음부터 114 아이콘으로 바로 들어오세요</p>
+                    <p className="text-base font-black break-keep">📱 다음부터 114 아이콘으로 바로 들어오세요</p>
                     <p className="mt-1 text-sm font-bold leading-relaxed text-emerald-800">홈 화면에 한 번만 추가하면 카카오톡에서 주소를 다시 찾지 않아도 돼요.</p>
                 </div>
                 <button type="button" onClick={dismiss} aria-label="홈 화면 추가 안내 닫기" className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-xl text-emerald-700 hover:bg-white">×</button>

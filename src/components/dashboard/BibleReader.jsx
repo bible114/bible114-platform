@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import MarkdownRenderer from '../MarkdownRenderer';
 import { scheduleScrollIntoView } from '../../utils/readingFlowScroll';
 import { getLifetimeCompletedRounds, getYearCompletedRounds } from '../../utils/annualReading.js';
@@ -61,6 +61,27 @@ const BibleReader = ({
         return handleRead();
     };
 
+    // 떠 있는 '오늘 읽기 완료' 버튼은 위 일독 카드(글씨·듣기 조절)나 본문 아래 완료 버튼이
+    // 화면에 보이는 동안 숨겨 겹침·중복을 없앤다(11/27 정렬 다듬기). 지원 안 되는 브라우저는 그대로 보임.
+    const [floatingBlocked, setFloatingBlocked] = useState(false);
+    useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.IntersectionObserver !== 'function') return undefined;
+        const targets = ['tut-bible-header', 'tut-read-btn']
+            .map(id => document.getElementById(id))
+            .filter(Boolean);
+        if (targets.length === 0) return undefined;
+        const visible = new Set();
+        const observer = new window.IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) visible.add(entry.target);
+                else visible.delete(entry.target);
+            });
+            setFloatingBlocked(visible.size > 0);
+        });
+        targets.forEach(el => observer.observe(el));
+        return () => observer.disconnect();
+    }, [verseData.loading, hasContentError, hasReadToday, viewingDay]);
+
     return (
         <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
             <div ref={bibleHeaderRef} id="tut-bible-header" className="scroll-mt-28 p-5 text-white relative bg-gradient-to-br from-indigo-600 to-blue-700 sm:p-6 md:scroll-mt-20">
@@ -108,7 +129,7 @@ const BibleReader = ({
                         ↩ 내 진도 DAY {currentUser.currentDay}로 돌아가기
                     </button>
                 )}
-                <div className="flex flex-wrap justify-between items-end gap-y-3 mb-2">
+                <div className="mt-3 flex flex-wrap justify-between items-end gap-y-3 mb-2">
                     <div className="min-w-0 flex-1 basis-48">
                         <p className="opacity-90 text-sm font-bold text-white/90 mb-1 break-keep [overflow-wrap:anywhere]">
                             {verseData.subtitle}
@@ -337,7 +358,7 @@ const BibleReader = ({
                 )}
             </div>
             {!hasReadToday && isCurrentProgressDay && !verseData.loading && !hasContentError && (
-                <div className="fixed inset-x-0 z-[90] px-4" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.5rem)' }}>
+                <div className={`fixed inset-x-0 z-[90] px-4 transition-opacity duration-200 ${floatingBlocked ? 'invisible opacity-0' : 'opacity-100'}`} style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.5rem)' }}>
                     <button
                         type="button"
                         onClick={handleRead}

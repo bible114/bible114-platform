@@ -104,8 +104,20 @@ const MarkdownRenderer = ({ content, fontSize = 16, activeChunkIndex = -1, onSeg
         return parts.length > 0 ? parts : text;
     };
 
-    const renderInteractiveText = (text, removeNumbers = false) => {
-        if (!onSegmentClick) return renderVerseMarkers(text);
+    // 절 마지막 줄에 한 글자만 떨어지지 않도록 끝 두 글자(+문장부호)를 한 덩어리로 묶는다.
+    const TAIL_RE = /([^\s.,?!;:'"”’」』)\]…·]{2}[.,?!;:'"”’」』)\]…·]*)\s*$/u;
+    const glueTail = (content, keyPrefix) => {
+        const m = typeof content === 'string' ? content.match(TAIL_RE) : null;
+        if (!m) return renderVerseMarkers(content);
+        const head = content.slice(0, m.index);
+        return [
+            <React.Fragment key={`${keyPrefix}-h`}>{renderVerseMarkers(head)}</React.Fragment>,
+            <span key={`${keyPrefix}-t`} className="whitespace-nowrap">{m[1]}</span>,
+        ];
+    };
+
+    const renderInteractiveText = (text, removeNumbers = false, glue = false) => {
+        if (!onSegmentClick) return glue ? glueTail(text, 'plain') : renderVerseMarkers(text);
 
         let processedText = text;
 
@@ -128,6 +140,7 @@ const MarkdownRenderer = ({ content, fontSize = 16, activeChunkIndex = -1, onSeg
             return acc;
         }, []);
 
+        const lastIdx = segments.length - 1;
         return segments.map((seg, i) => {
             // 따옴표만 있는 등 읽을 내용이 없는 구간은 인덱스를 부여하지 않고 일반 텍스트로 렌더링
             if (!seg.isSpeakable) {
@@ -149,7 +162,7 @@ const MarkdownRenderer = ({ content, fontSize = 16, activeChunkIndex = -1, onSeg
                     className={`transition-all duration-300 cursor-pointer rounded px-0.5 font-normal ${isActive ? 'bg-yellow-300 text-slate-900 font-bold shadow-sm' : 'hover:bg-slate-100'}`}
                     title="클릭하면 여기부터 읽어줍니다"
                 >
-                    {renderVerseMarkers(seg.content)}
+                    {glue && i === lastIdx ? glueTail(seg.content, `seg-${idx}`) : renderVerseMarkers(seg.content)}
                 </span>
             );
         });
@@ -188,10 +201,10 @@ const MarkdownRenderer = ({ content, fontSize = 16, activeChunkIndex = -1, onSeg
 
             return (
                 <p key={key} className="text-slate-700 leading-relaxed mb-3 flex items-start gap-2" style={{ fontSize: `${fontSize}px`, textAlign: 'justify' }}>
-                    <span className="font-bold text-blue-500 shrink-0 mt-1" style={{ fontSize: `${Math.max(10, fontSize - 4)}px` }}>
+                    <span className="font-bold text-blue-500 shrink-0 mt-1" style={{ fontSize: `${Math.max(10, fontSize - 4)}px`, minWidth: '1.25em' }}>
                         {verseNum}
                     </span>
-                    <span className="font-normal">{renderInteractiveText(verseText, false)}</span>
+                    <span className="font-normal">{renderInteractiveText(verseText, false, true)}</span>
                 </p>
             );
         }
