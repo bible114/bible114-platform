@@ -108,6 +108,7 @@ const DemoTour = ({ onClose, onComplete }) => {
                         viewingDay={viewingDay}
                         setViewingDay={setViewingDay}
                         currentUser={DEMO_USER}
+                        showGuide={false}
                         daysRemaining={215}
                         handleChangeVersionStart={noop}
                         getEncouragementMessage={() => '🔥 12일 연속 읽기 중이에요'}

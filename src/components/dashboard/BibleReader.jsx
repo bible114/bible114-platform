@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import MarkdownRenderer from '../MarkdownRenderer';
 import { scheduleScrollIntoView } from '../../utils/readingFlowScroll';
+import GuideCard, { isGuidePlan } from './GuideCard';
 import { getLifetimeCompletedRounds, getYearCompletedRounds } from '../../utils/annualReading.js';
 
 const BibleReader = ({
@@ -35,6 +36,7 @@ const BibleReader = ({
     belowQuizContent,
     completionSummary,
     bibleHeaderRef,
+    showGuide = true,
 }) => {
     const hasContentError = !!verseData.error;
     const isCurrentProgressDay = viewingDay === currentUser.currentDay;
@@ -165,6 +167,8 @@ const BibleReader = ({
                         </button>
                     </div>
                 </div>
+
+                {showGuide && isGuidePlan(currentUser?.planId) && <GuideCard viewingDay={viewingDay} currentUser={currentUser} />}
 
                 {/* TTS UI */}
                 {verseData.text && verseData.text.length > 20 && !verseData.loading && !hasContentError && (
