@@ -46,7 +46,7 @@
 .g114 .eyebrow .dayn{font-family:var(--f-num);color:var(--royal);font-weight:700}
 .g114 .eyebrow .dayn b{font-size:calc(19px * var(--k));font-weight:800;margin-right:1px}
 .g114 .eyebrow .qs{font-family:var(--f-num);font-size:calc(12.5px * var(--k));color:var(--muted);font-weight:700}
-.g114 .gt{font-family:var(--f-display);font-weight:700;font-size:calc(21px * var(--k));line-height:1.42;letter-spacing:-.015em;margin-top:8px;text-wrap:balance;word-break:keep-all;color:var(--ink)}
+.g114 .gt{font-family:var(--f-display);font-weight:700;font-size:calc(18px * (1 + (var(--k) - 1) * .5));line-height:1.42;letter-spacing:-.015em;margin-top:8px;text-wrap:balance;word-break:keep-all;color:var(--ink)}
 .g114 .one{margin-top:6px;font-size:calc(15px * var(--k));color:var(--muted);font-weight:500;line-height:1.5}
 .g114 .figwrap{margin-top:20px}
 .g114 .fig{display:block;max-width:100%;height:auto}
