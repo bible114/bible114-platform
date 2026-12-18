@@ -168,8 +168,6 @@ const BibleReader = ({
                     </div>
                 </div>
 
-                {showGuide && isGuidePlan(currentUser?.planId) && <GuideCard viewingDay={viewingDay} currentUser={currentUser} />}
-
                 {/* TTS UI */}
                 {verseData.text && verseData.text.length > 20 && !verseData.loading && !hasContentError && (
                     <div id="tut-tts-area" className="mt-3 bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/20">
@@ -274,6 +272,9 @@ const BibleReader = ({
                     </div>
                 )}
             </div>
+
+            {/* 오늘의 길잡이: 파란 머리 밖, 본문 바로 위 상자(12/18 승인 시안 J~N) */}
+            {showGuide && isGuidePlan(currentUser?.planId) && <GuideCard viewingDay={viewingDay} currentUser={currentUser} fontSize={fontSize} />}
 
             <div className="p-6 bg-white">
                 <div id="tut-bible-text" className="prose prose-slate max-w-none mb-10 min-h-[300px]">
