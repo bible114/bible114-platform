@@ -11,8 +11,10 @@
 <script>
 (function(){var k="2027-09-21",s="https://www.youtube.com/results?search_query=%EB%A7%A4%EC%9D%BC%EC%84%B1%EA%B2%BD%20%EB%AC%B5%EC%83%81%202027%EB%85%84%209%EC%9B%94%2021%EC%9D%BC%20%EC%8B%A0%EC%95%99%EC%83%9D%ED%99%9C1%EB%B6%84%EB%A7%8C",d=0;
 function go(u){if(!d){d=1;location.replace(u)}}
-setTimeout(function(){go(s)},2500);
-fetch("/m/map.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(m){
-if(m&&m[k])go("https://youtu.be/"+m[k]);else go(s)}).catch(function(){go(s)});
+setTimeout(function(){go(s)},3500);
+var n=0;function no(){if(++n>1)go(s)}
+function t(u){fetch(u,{cache:"no-store"}).then(function(r){return r.json()}).then(function(m){
+var v=m&&m[k];if(v&&/^[A-Za-z0-9_-]{11}$/.test(v))go("https://youtu.be/"+v);else no()}).catch(no)}
+t("https://raw.githubusercontent.com/bible114/bible114-platform/m-map/map.json");t("/m/map.json");
 })();
 </script></body></html>
