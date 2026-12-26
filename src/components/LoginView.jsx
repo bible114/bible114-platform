@@ -798,6 +798,8 @@ const LoginView = ({
         </div>
     );
 
+    const openCommunitySignup = () => { setActiveTab('adminSignup'); clearError(); };
+
     const renderEntryChoice = () => (
         <div className="space-y-4">
             <button type="button" onClick={handleKakaoAccountStart} disabled={loading || kakaoLoading}
@@ -826,16 +828,29 @@ const LoginView = ({
                     </span>
                 )}
             </button>
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-1 text-[11px] text-ink/65">
-            <p className="w-full text-center text-[11px] text-ink/55">기존 기록이 있다면 카카오·구글로 새로 시작해 주세요.</p>
+            <div className="border-t border-hairline pt-4">
+                <button type="button" onClick={openCommunitySignup} disabled={loading}
+                    className="flex w-full items-center gap-4 rounded-2xl bg-ink px-5 py-4 text-left text-cream shadow-sm transition-transform active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50">
+                    <svg viewBox="0 0 40 36" className="h-9 w-10 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <circle cx="8" cy="8.5" r="3.2" /><circle cx="20" cy="5.5" r="3.7" /><circle cx="32" cy="8.5" r="3.2" />
+                        <path d="M20 18.5C15.5 15 9.5 14.5 3 15.5V31c6.5-1 12.5-.5 17 3 4.5-3.5 10.5-4 17-3V15.5c-6.5-1-12.5-.5-17 3zM20 18.5V34" />
+                    </svg>
+                    <span className="min-w-0">
+                        <span className="block text-[18px] font-black leading-snug">우리 공동체 등록</span>
+                        <span className="mt-0.5 block break-keep text-[14px] leading-snug text-cream/85">교회·구역·부서를 이끄는 분</span>
+                    </span>
+                </button>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] text-ink/75">
+            <p className="w-full text-center text-[13px] leading-relaxed text-ink/75 [text-wrap:balance] [word-break:keep-all]">기존 기록이 있다면 <span className="whitespace-nowrap">카카오·구글로</span> 새로 시작해 주세요.</p>
             <button type="button" onClick={() => setShowExistingMemberNotice(true)} className="min-h-11 px-1 underline underline-offset-2">
                 기존 성도이신가요? 안내 보기
             </button>
+            <span className="h-0 basis-full" aria-hidden="true" />
             <button type="button" onClick={() => setShowDemoTour(true)} className="min-h-11 px-1 underline underline-offset-2">
                 🧭 앱 화면 먼저 둘러보기
             </button>
             <button type="button" onClick={handleGuestLogin} disabled={loading} className="min-h-11 px-1 underline underline-offset-2">로그인 없이 둘러보기</button>
-            <button type="button" onClick={() => { setActiveTab('adminSignup'); clearError(); }} className="min-h-11 px-1 font-semibold text-accent underline underline-offset-2">공동체 등록</button>
             </div>
             {errorMsg && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-center text-xs text-red-500">{errorMsg}</p>}
         </div>
@@ -1220,8 +1235,8 @@ const LoginView = ({
                 </nav>
                 {/* CTA */}
                 <button
-                    onClick={() => { setActiveTab('adminSignup'); clearError(); }}
-                    className="text-[13px] font-semibold text-accent border border-accent/40 bg-accent/8 hover:bg-accent/15 transition-colors px-4 py-2 rounded-full cursor-pointer">
+                    onClick={openCommunitySignup}
+                    className="min-h-10 text-[15px] font-bold text-ink border border-ink/40 hover:bg-ink hover:text-cream transition-colors px-5 rounded-full cursor-pointer">
                     공동체 등록
                 </button>
             </div>
@@ -1230,11 +1245,15 @@ const LoginView = ({
             <div className="relative z-[1] flex flex-col pt-6 pb-5 px-6 lg:pt-[100px] lg:pb-10 lg:px-14">
 
                 {/* Mobile logo bar */}
-                <div className="flex items-center mb-4 lg:hidden">
+                <div className="flex items-center justify-between mb-4 lg:hidden">
                     <div className="flex items-center gap-2">
                         <div className="w-7 h-7 rounded-[6px] bg-ink text-cream flex items-center justify-center font-serif font-bold text-[13px]">114</div>
                         <span className="font-serif text-base font-semibold text-ink">성경통독 114</span>
                     </div>
+                    <button type="button" onClick={openCommunitySignup}
+                        className="min-h-11 rounded-full border border-ink/40 px-4 text-[14px] font-bold text-ink">
+                        공동체 등록
+                    </button>
                 </div>
 
                 {/* H1 Headline */}
