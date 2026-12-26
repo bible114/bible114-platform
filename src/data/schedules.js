@@ -8,6 +8,7 @@ const MAPPED_SCHEDULES = {
     '1year_revised': schedules.whole_bible,
     '1year_new': schedules.whole_bible,
     'nt_new': schedules.new_testament,
+    'nt_revised': schedules.new_testament,
     'readable_revised': readableSchedule,
     'readable_new': readableSchedule,
 };

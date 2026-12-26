@@ -128,6 +128,7 @@ export type PlatformApiRequest =
       | "1year_revised"
       | "1year_new"
       | "nt_new"
+      | "nt_revised"
       | "readable_revised"
       | "readable_new";
     departmentId: string;
@@ -645,6 +646,7 @@ export const parsePlatformApiRequest = (body: unknown): PlatformApiRequest => {
       "1year_revised",
       "1year_new",
       "nt_new",
+      "nt_revised",
       "readable_revised",
       "readable_new",
     ]);
@@ -669,6 +671,7 @@ export const parsePlatformApiRequest = (body: unknown): PlatformApiRequest => {
         | "1year_revised"
         | "1year_new"
         | "nt_new"
+        | "nt_revised"
         | "readable_revised"
         | "readable_new",
       departmentId: normalizedDepartmentId,

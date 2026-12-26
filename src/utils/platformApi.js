@@ -190,7 +190,7 @@ const COMPLETE_MEMBER_ONBOARDING_RESULT_V2_KEYS = new Set([
     ...COMPLETE_MEMBER_ONBOARDING_RESULT_V1_KEYS, 'currentDay',
 ]);
 const MEMBER_ONBOARDING_PLAN_IDS = new Set([
-    '1year_sequential', '1year_revised', '1year_new', 'nt_new',
+    '1year_sequential', '1year_revised', '1year_new', 'nt_new', 'nt_revised',
     'readable_revised', 'readable_new',
 ]);
 const ACTIVITY_REQUEST_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -2722,7 +2722,7 @@ export const completeMemberSignup = ({ churchId, entryCode = '', joinTicket = ''
         || !Number.isInteger(normalizedGuestProgress.streak)
         || normalizedGuestProgress.streak < 0 || normalizedGuestProgress.streak > 400
         || ![
-            '1year_sequential', '1year_revised', '1year_new', 'nt_new',
+            '1year_sequential', '1year_revised', '1year_new', 'nt_new', 'nt_revised',
             'readable_revised', 'readable_new',
         ].includes(normalizedGuestProgress.planId)
         || (normalizedGuestProgress.lastReadDate !== null

@@ -170,6 +170,7 @@ export const validateMemberSignup = (input: {
     "1year_revised",
     "1year_new",
     "nt_new",
+    "nt_revised",
     "readable_revised",
     "readable_new",
   ]);

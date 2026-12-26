@@ -64,7 +64,8 @@ assert.deepEqual(
 assert.equal(getViewedTalent({ ...personalWalletFixture, accountType: 'church', talent: 99 }), 99);
 
 assert.deepEqual(getVisibleBibleVersions('1year').map(version => version.id), ['sequential', 'revised']);
-assert.deepEqual(getVisibleBibleVersions('nt').map(version => version.id), []);
+assert.deepEqual(getVisibleBibleVersions('nt').map(version => version.id), ['revised']);
+assert.equal(isPlanIdAllowedForUser('nt_revised'), true);
 assert.equal(isPlanIdAllowedForUser('nt_new'), true); // 숨겨도 기존 독자는 유지
 // 쉬운성경·새한글·메시지 버전은 2026-07-18 코드에서 제거 — 레거시 planId는 계속 비허용
 assert.equal(isPlanIdAllowedForUser('1year_saehangul'), false);
@@ -149,6 +150,7 @@ assert.match(membershipCard, /현재 보고 있음/);
 assert.doesNotMatch(membershipCard, /🏆 순위|onViewOrgRanking/);
 assert.doesNotMatch(scheduleAliases, /nt_easy|nt_message|saehangul/);
 assert.match(scheduleAliases, /'nt_new': schedules\.new_testament/);
+assert.match(scheduleAliases, /'nt_revised': schedules\.new_testament/);
 assert.match(quizEngine, /import\.meta\.glob\('\.\.\/data\/quizNtEasy\/\*\.json'\)/);
 assert.match(quizEngine, /loadNtEasyPoolForDay[\s\S]*`ntEasy-\$\{day\}-\$\{index \+ 1\}`/);
 assert.match(quizEngine, /loadNtEasyQuestionByKey[\s\S]*\^ntEasy-/);

@@ -21,6 +21,7 @@ export const BIBLE_VERSIONS = {
         { id: 'new', name: '새번역 114', desc: '쉬운 현대어로 읽을 수 있는 성경', tagName: '새번역 일년일독', hidden: true },
     ],
     'nt': [  // 신약 일독 버전들
+        { id: 'revised', name: '개역개정', desc: '교회에서 평소에 사용하는 성경', tagName: '개역개정 신약일독' },
         { id: 'new', name: '새번역 114', desc: '쉬운 현대어로 읽을 수 있는 성경', tagName: '새번역 신약일독', hidden: true },
     ],
     'readable': [
@@ -32,7 +33,7 @@ export const BIBLE_VERSIONS = {
 export const getVisibleBibleVersions = (planType) =>
     (BIBLE_VERSIONS[planType] || []).filter(version => !version.hidden);
 
-// 고를 수 있는 번역이 하나도 없는 계획(예: 신약 일독)은 목록에서 뺀다.
+// 고를 수 있는 번역이 하나도 없는 계획은 목록에서 뺀다.
 export const getVisiblePlanTypes = () =>
     PLAN_TYPES.filter(plan => getVisibleBibleVersions(plan.id).length > 0);
 

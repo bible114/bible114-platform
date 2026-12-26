@@ -6,6 +6,7 @@ const COMMUNITY_PROGRESS_PLAN_IDS = new Set([
   "1year_revised",
   "1year_new",
   "nt_new",
+  "nt_revised",
   "readable_revised",
   "readable_new",
 ]);

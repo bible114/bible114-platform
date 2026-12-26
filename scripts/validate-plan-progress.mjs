@@ -14,6 +14,7 @@ const scheduleLengths = [
     ['1year_revised', 'src/data/read_schedules.json', 365, 'whole_bible'],
     ['1year_new', 'src/data/read_schedules.json', 365, 'whole_bible'],
     ['nt_new', 'src/data/read_schedules.json', 365, 'new_testament'],
+    ['nt_revised', 'src/data/read_schedules.json', 365, 'new_testament'],
     ['1year_sequential', 'src/data/sequential_schedule.json', 365],
 ];
 

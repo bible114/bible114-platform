@@ -1,7 +1,7 @@
 import { normalizeExtraMemberships } from './memberships.js';
 
 const COMMUNITY_PROGRESS_PLAN_IDS = new Set([
-    '1year_sequential', '1year_revised', '1year_new', 'nt_new',
+    '1year_sequential', '1year_revised', '1year_new', 'nt_new', 'nt_revised',
     'readable_revised', 'readable_new',
 ]);
 const COMMUNITY_PROGRESS_FIELDS = [
