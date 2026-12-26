@@ -1,6 +1,6 @@
 import React from 'react';
 import Icon from './Icon';
-import { PLAN_TYPES, BIBLE_VERSIONS } from '../data/bible_options';
+import { PLAN_TYPES, getVisibleBibleVersions, getVisiblePlanTypes } from '../data/bible_options';
 import ReadingGuideModal from './modals/ReadingGuideModal';
 
 
@@ -58,7 +58,7 @@ const PlanSelectionView = ({
                     <p className="text-slate-500 text-sm text-center mt-1">어떤 계획으로 읽으시겠습니까?</p>
                 </div>
                 <div className="w-full max-w-2xl space-y-3">
-                    {PLAN_TYPES.map(type => (
+                    {getVisiblePlanTypes().map(type => (
                         <button key={type.id} onClick={() => handlePlanTypeSelect(type.id)}
                             className="w-full bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-500 hover:bg-blue-50 transition-all text-left">
                             <div className="font-bold text-slate-800 text-lg mb-1">{type.title}</div>
@@ -71,7 +71,7 @@ const PlanSelectionView = ({
     }
 
     if (view === 'bible_version_select') {
-        const versions = BIBLE_VERSIONS[selectedPlanType] || [];
+        const versions = getVisibleBibleVersions(selectedPlanType);
         const planTypeData = PLAN_TYPES.find(t => t.id === selectedPlanType);
         return (
             <div

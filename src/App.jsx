@@ -608,7 +608,7 @@ const App = () => {
     const handlePlanTypeSelect = (typeId) => { setSelectedPlanType(typeId); setView('bible_version_select'); };
 
     const handleVersionSelect = async (versionId) => {
-        const versionInfo = (BIBLE_VERSIONS[selectedPlanType] || []).find(v => v.id === versionId);
+        const versionInfo = (BIBLE_VERSIONS[selectedPlanType] || []).find(v => v.id === versionId && !v.hidden);
         if (!versionInfo) {
             alert('이 성경 버전은 현재 사용할 수 없습니다.');
             return;

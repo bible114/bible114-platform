@@ -37,11 +37,14 @@ const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupCl
         };
     }, []);
 
-    // 게스트가 고를 수 있는 버전 목록 (운영 번역: 개역개정·새번역)
+    const currentPlanId = currentUser?.planId || '1year_revised';
+
+    // 게스트가 고를 수 있는 버전 목록 (숨긴 번역은 지금 그 번역으로 읽는 분에게만 보임)
     const versionOptions = useMemo(() => {
         const options = [];
         PLAN_TYPES.forEach(plan => {
             (BIBLE_VERSIONS[plan.id] || []).forEach(version => {
+                if (version.hidden && `${plan.id}_${version.id}` !== currentPlanId) return;
                 options.push({
                     planId: `${plan.id}_${version.id}`,
                     planTitle: plan.title,
@@ -50,9 +53,8 @@ const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupCl
             });
         });
         return options;
-    }, []);
+    }, [currentPlanId]);
 
-    const currentPlanId = currentUser?.planId || '1year_revised';
     const [showNextPlanPrompt, setShowNextPlanPrompt] = useState(false);
 
     const handleGuestVersionChange = (newPlanId) => {

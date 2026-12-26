@@ -63,8 +63,9 @@ assert.deepEqual(
 );
 assert.equal(getViewedTalent({ ...personalWalletFixture, accountType: 'church', talent: 99 }), 99);
 
-assert.deepEqual(getVisibleBibleVersions('1year').map(version => version.id), ['sequential', 'revised', 'new']);
-assert.deepEqual(getVisibleBibleVersions('nt').map(version => version.id), ['new']);
+assert.deepEqual(getVisibleBibleVersions('1year').map(version => version.id), ['sequential', 'revised']);
+assert.deepEqual(getVisibleBibleVersions('nt').map(version => version.id), []);
+assert.equal(isPlanIdAllowedForUser('nt_new'), true); // 숨겨도 기존 독자는 유지
 // 쉬운성경·새한글·메시지 버전은 2026-07-18 코드에서 제거 — 레거시 planId는 계속 비허용
 assert.equal(isPlanIdAllowedForUser('1year_saehangul'), false);
 assert.equal(isPlanIdAllowedForUser('nt_easy'), false);
