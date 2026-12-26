@@ -127,3 +127,10 @@ git checkout -- src/App.jsx src/utils/statsUtils.js src/components/ChurchAdminVi
 ## 2026-11-25 — Supabase 일시정지 복원·하루 한 번 깨우기 (요리사4)
 
 - Supabase `bible114's Project`(ejqnwajcvkvpcxechwzl)가 DB 무활동으로 자동 일시정지(INACTIVE)되어 카카오 로그인·가입·읽기 완료 저장이 멈춰 있었음. 대장이 11:3x Resume → 11:34 ACTIVE_HEALTHY, 함수 3개 정상 응답. 재발 방지로 맥미니 ijaeam launchd `net.bible114.supabase-keepalive`(매일 09:17, `scripts/supabase-keepalive.sh` 사본 `~/.local/bin/bible114-supabase-keepalive`, 키 `~/.config/bible114/supabase_anon_key`, 실패 시 hermes 텔레그램) 설치. 상세: `operations/Supabase점검_2026-11-25.md`.
+
+## 2026-12-26 — 새번역 가림·신약 일독 개역개정 추가·개역개정 오타 수정 (대장)
+
+- 목사님 지시로 새번역 3종을 고르는 화면에서 숨김(`bible_options.js`의 `hidden: true`, 지우면 다시 열림). 기존 새번역 독자는 그대로 이어 읽음.
+- `nt_revised`(신약 일독 개역개정) 추가: 본문 `verses/nt_revised_1~365`, 일정은 `new_testament` 공용. platform-api → firestore.rules → 웹 순서로 배포, 공개 화면 확인.
+- 개역개정 오타 4절(고전 14:19·고후 4:8·눅 2:13·13:26)을 문서 11개에서 수정. 규칙: 성경 본문 오타는 반드시 대한성서공회 본문을 확인하고 고친다(12/26 목사님). 백업 `../bible114-verses-개역개정오타-backup-20261226.json`.
+- `validate:member-lifecycle`은 이 작업 전부터 실패(GoogleLink 계약 문구 누락).
