@@ -17,7 +17,7 @@ import {
 
 export const RESTART_READING_ACTION = "restartReading" as const;
 const ACTIVITY_LEDGER_SCHEMA_VERSION = 1;
-const MAX_TRANSACTION_ATTEMPTS = 3;
+export const MAX_TRANSACTION_ATTEMPTS = 3;
 const MAX_TALENT_VALUE = 1_000_000_000;
 const REQUEST_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -40,7 +40,7 @@ const MONTHS = [
   "Dec",
 ];
 
-type ServiceAccess = { token: string; projectId: string };
+export type ServiceAccess = { token: string; projectId: string };
 type UnknownRecord = Record<string, unknown>;
 
 export type RestartReadingIdentity = {
@@ -70,7 +70,7 @@ export type RestartReadingResult =
     received: ReadingPosition;
   };
 
-type RestartUserDocument = TalentMembershipUser & {
+export type RestartUserDocument = TalentMembershipUser & {
   uid?: unknown;
   isDeleted?: unknown;
   currentDay?: unknown;
@@ -97,7 +97,7 @@ type RestartUserDocument = TalentMembershipUser & {
   quizRewardAmount?: unknown;
 };
 
-type RestartRosterDocument = TalentMembershipUser & {
+export type RestartRosterDocument = TalentMembershipUser & {
   uid?: unknown;
   currentDay?: unknown;
   readCount?: unknown;
@@ -209,7 +209,7 @@ export type RestartReadingDependencies = {
   getTodayLegacy: (now: Date) => string;
 };
 
-const DEFAULT_DEPENDENCIES: RestartReadingDependencies = {
+export const DEFAULT_DEPENDENCIES: RestartReadingDependencies = {
   beginTransaction,
   commitWrites,
   getDocument,
@@ -358,7 +358,7 @@ const normalizeQuizKey = (value: unknown): string | null => {
   return value;
 };
 
-const canonicalIdentity = (identity: RestartReadingIdentity): string => {
+export const canonicalIdentity = (identity: RestartReadingIdentity): string => {
   if (identity?.anonymous !== false) {
     throw new PlatformError("ANONYMOUS_NOT_ALLOWED");
   }
@@ -388,7 +388,7 @@ const validateInput = (input: RestartReadingInput): RestartReadingInput => {
   };
 };
 
-const normalizeUser = (
+export const normalizeUser = (
   uid: string,
   data: RestartUserDocument,
 ): NormalizedUser => {
@@ -523,7 +523,7 @@ const normalizeUser = (
   };
 };
 
-const normalizeRosters = (
+export const normalizeRosters = (
   uid: string,
   documents: FirestoreDocument<RestartRosterDocument>[],
   user: NormalizedUser,
@@ -616,7 +616,7 @@ const parsePosition = (value: unknown, field: string): ReadingPosition => {
   };
 };
 
-const samePosition = (left: ReadingPosition, right: ReadingPosition) =>
+export const samePosition = (left: ReadingPosition, right: ReadingPosition) =>
   left.cycle === right.cycle && left.day === right.day &&
   left.readingEpoch === right.readingEpoch;
 
@@ -702,12 +702,12 @@ const validateReplay = (
   return { calendarDate, result };
 };
 
-const isContention = (error: unknown): boolean =>
+export const isContention = (error: unknown): boolean =>
   error instanceof PlatformError &&
   ["FIRESTORE_READ_FAILED", "FIRESTORE_WRITE_FAILED"].includes(error.code) &&
   error.details?.status === 409;
 
-const rollbackQuietly = async (
+export const rollbackQuietly = async (
   dependencies: RestartReadingDependencies,
   service: ServiceAccess,
   transaction: string,

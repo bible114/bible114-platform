@@ -1312,6 +1312,18 @@ export const restartReading = (cycle, day, options = {}) => {
         .then(result => validateRestartReadingResponse(payload, result, requestId));
 };
 
+// 날짜 설정: 고른 날짜(1월 1일 = 0)로 옮긴다. 화면은 응답 대신 서버 원본을 다시 읽는다.
+export const moveReadingDate = async (position, dateOffset, options = {}) => {
+    const result = await callPlatformApi('moveReadingDate', { ...position, dateOffset }, options);
+    if (result?.ok !== true || result.action !== 'moveReadingDate'
+        || !['moved', 'positionMismatch'].includes(result.status)) {
+        throw new PlatformApiError('날짜 설정 결과를 안전하게 확인하지 못했습니다.', {
+            code: 'INVALID_RESPONSE', status: 200, retryable: true,
+        });
+    }
+    return result;
+};
+
 const invalidSyncAchievementsResponse = () => {
     throw new PlatformApiError('업적 동기화 결과를 안전하게 확인하지 못했습니다.', {
         code: 'INVALID_RESPONSE', status: 200, retryable: true,

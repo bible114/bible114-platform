@@ -1771,22 +1771,22 @@ const restartModal = read('src/components/modals/RestartConfirmModal.jsx');
 const dateSettingsModal = read('src/components/modals/DateSettingsModal.jsx');
 assert.match(dashboardView, /setShowRestartConfirm\(true\)/, '재시작 모달의 실제 진입점이 필요하다.');
 assert.match(dateSettingsModal, /Day 1로 다시 시작/);
-assert.match(dateSettingsModal, /const saved = await changeStartDate\(newOffset\)/);
+assert.match(dateSettingsModal, /const saved = await changeStartDate\(offset\)/);
 assert.match(dateSettingsModal, /disabled=\{saving\}/);
 assert.match(restartModal, /disabled=\{submitting\}/);
 assert.match(restartModal, /달란트, 묵상, 과거 읽기 기록, 최고 연속 기록, 완독 횟수/);
 assert.match(restartModal, /같은 날 읽기·퀴즈 보상은 중복 지급되지 않습니다/);
 assert.match(quizProgressSource, /epoch === 0 \? legacyKey : `e\$\{epoch\}_\$\{legacyKey\}`/);
 assert.match(quizCard, /getQuizProgressKey\(progressCycle, progressDay, readingEpoch\)/);
-const changeStartDateStart = userBibleActions.indexOf('const changeStartDate = useCallback(async (dayOffset) => {');
+const changeStartDateStart = userBibleActions.indexOf('const changeStartDate = useCallback(async (dateOffset) => {');
 const changeStartDateEnd = userBibleActions.indexOf('\n\n    return {', changeStartDateStart);
-assert.ok(changeStartDateStart >= 0 && changeStartDateEnd > changeStartDateStart, '날짜 설정 transaction 구간이 필요하다.');
+assert.ok(changeStartDateStart >= 0 && changeStartDateEnd > changeStartDateStart, '날짜 설정 서버 요청 구간이 필요하다.');
 const changeStartDateContract = userBibleActions.slice(changeStartDateStart, changeStartDateEnd);
-assert.match(changeStartDateContract, /db\.runTransaction\(async \(transaction\) =>/);
-assert.match(changeStartDateContract, /sameReadingPosition\(readingPosition\(snapshot\.data\(\)\), submittedPosition\)/);
+assert.match(changeStartDateContract, /await moveReadingDate\([\s\S]*expectedUid: uid/);
+assert.match(changeStartDateContract, /readingPosition\(requestStartUser\)/);
 assert.match(changeStartDateContract, /auth\.currentUser\?\.uid !== uid/);
 assert.match(changeStartDateContract, /freshUser = await syncLatestUser\(uid\)/);
-assert.match(changeStartDateContract, /return freshUser\.dayOffset === dayOffset/);
+assert.match(changeStartDateContract, /return response\.status === 'moved'/);
 assert.doesNotMatch(changeStartDateContract, /setCurrentUser\([^)]*=>|\.\.\.previous/);
 
 // read/restart 랭킹 refresh는 같은 hook의 세대 effect를 nonce로 재실행한다.

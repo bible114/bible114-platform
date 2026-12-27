@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { auth, db, firebase } from '../utils/firebase';
+import { auth } from '../utils/firebase';
 import { ACHIEVEMENTS } from '../data/achievements';
-import { completeRead, restartReading, syncAchievements } from '../utils/platformApi';
+import { completeRead, moveReadingDate, restartReading, syncAchievements } from '../utils/platformApi';
 import {
     isLatestCanonicalUserState,
     loadCanonicalUserStateFromServer,
@@ -483,43 +483,29 @@ export const useUserBibleActions = (
         requestCommunityRefresh,
     ]);
 
-    const changeStartDate = useCallback(async (dayOffset) => {
+    // dateOffset: 달력에서 고른 날짜 (1월 1일 = 0). Day와 시작 날짜는 서버가 함께 바꾼다.
+    const changeStartDate = useCallback(async (dateOffset) => {
         const requestStartUser = currentUserRef.current;
-        if (!requestStartUser?.uid || !Number.isSafeInteger(dayOffset)) return false;
+        if (!requestStartUser?.uid || !Number.isSafeInteger(dateOffset)) return false;
         const uid = requestStartUser.uid;
-        const submittedPosition = readingPosition(requestStartUser);
-        const userRef = db.collection('users').doc(uid);
 
         try {
-            await db.runTransaction(async (transaction) => {
-                const snapshot = await transaction.get(userRef);
-                if (!snapshot.exists) return false;
-                if (!sameReadingPosition(readingPosition(snapshot.data()), submittedPosition)) {
-                    return false;
-                }
-                transaction.update(userRef, {
-                    dayOffset,
-                    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                });
-                return true;
-            });
+            const response = await moveReadingDate(
+                readingPosition(requestStartUser),
+                dateOffset,
+                { expectedUid: uid },
+            );
             if (auth.currentUser?.uid !== uid) return false;
-            let freshUser;
-            try {
-                freshUser = await syncLatestUser(uid);
-            } catch (syncError) {
-                console.error('날짜 설정 후 최신 사용자 동기화 실패:', syncError);
-                return false;
-            }
+            const freshUser = await syncLatestUser(uid);
             if (!freshUser || auth.currentUser?.uid !== uid) return false;
-            // 이 탭의 transaction이 위치 불일치로 쓰지 않았더라도 다른 탭이 이미
-            // 같은 값을 저장했다면 source-server 실제 값이 성공 여부의 기준이다.
-            return freshUser.dayOffset === dayOffset;
+            requestCommunityRefresh?.();
+            setViewingDay(freshUser.currentDay);
+            return response.status === 'moved';
         } catch (e) {
             console.error('날짜 설정 실패:', e);
             return false;
         }
-    }, [syncLatestUser]);
+    }, [syncLatestUser, setViewingDay, requestCommunityRefresh]);
 
     return {
         hasReadToday,

@@ -3,6 +3,7 @@ export const PREVIEW_READ_COMPLETION_ACTION = "previewReadCompletion" as const;
 export const PREVIEW_QUIZ_SUBMISSION_ACTION = "previewQuizSubmission" as const;
 export const COMPLETE_READ_ACTION = "completeRead" as const;
 export const RESTART_READING_ACTION = "restartReading" as const;
+export const MOVE_READING_DATE_ACTION = "moveReadingDate" as const;
 export const SUBMIT_QUIZ_ACTION = "submitQuiz" as const;
 export const SKIP_QUIZ_ACTION = "skipQuiz" as const;
 export const JOIN_COMMUNITY_ACTION = "joinCommunity" as const;
@@ -153,6 +154,14 @@ export type PlatformApiRequest =
     cycle: number;
     day: number;
     readingEpoch: number;
+  }
+  | {
+    action: typeof MOVE_READING_DATE_ACTION;
+    requestId: string;
+    cycle: number;
+    day: number;
+    readingEpoch: number;
+    dateOffset: number;
   }
   | {
     action: typeof REBUILD_PUBLIC_CHURCHES_ACTION;
@@ -363,6 +372,7 @@ export const parsePlatformApiRequest = (body: unknown): PlatformApiRequest => {
     cycle,
     day,
     readingEpoch,
+    dateOffset,
     progressKey,
     quizKey,
     selectedIndex,
@@ -919,6 +929,34 @@ export const parsePlatformApiRequest = (body: unknown): PlatformApiRequest => {
       cycle: Number(cycle),
       day: Number(day),
       readingEpoch: Number(readingEpoch),
+    };
+  }
+  if (action === MOVE_READING_DATE_ACTION) {
+    const allowedKeys = new Set([
+      "action",
+      "requestId",
+      "cycle",
+      "day",
+      "readingEpoch",
+      "dateOffset",
+    ]);
+    if (
+      Object.keys(body).some((key) => !allowedKeys.has(key)) ||
+      !Number.isSafeInteger(cycle) || Number(cycle) < 1 ||
+      !Number.isSafeInteger(day) || Number(day) < 1 || Number(day) > 365 ||
+      !Number.isSafeInteger(readingEpoch) || Number(readingEpoch) < 0 ||
+      !Number.isSafeInteger(dateOffset) || Number(dateOffset) < 0 ||
+      Number(dateOffset) > 364
+    ) {
+      throw new PlatformApiRequestError("INVALID_PAYLOAD");
+    }
+    return {
+      action,
+      requestId,
+      cycle: Number(cycle),
+      day: Number(day),
+      readingEpoch: Number(readingEpoch),
+      dateOffset: Number(dateOffset),
     };
   }
   if (

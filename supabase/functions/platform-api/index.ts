@@ -90,6 +90,7 @@ import {
   resolveDailyVideo,
 } from "./dailyVideoResolve.ts";
 import { completeReadTransaction } from "./readCompletionService.ts";
+import { moveReadingDate } from "./moveReadingDateService.ts";
 import { restartReading } from "./restartReadingService.ts";
 import { syncAchievements } from "./achievementSyncService.ts";
 import { migratePersonalTalentWallet } from "./personalTalentWalletMigrationService.ts";
@@ -1602,6 +1603,21 @@ Deno.serve(async (request) => {
         cycle: parsed.cycle,
         day: parsed.day,
         readingEpoch: parsed.readingEpoch,
+      });
+      return jsonResponse(origin, 200, {
+        ok: true,
+        action: parsed.action,
+        requestId: parsed.requestId,
+        ...result,
+      });
+    }
+
+    if (parsed.action === "moveReadingDate") {
+      const result = await moveReadingDate(service, verifiedUser, {
+        cycle: parsed.cycle,
+        day: parsed.day,
+        readingEpoch: parsed.readingEpoch,
+        dateOffset: parsed.dateOffset,
       });
       return jsonResponse(origin, 200, {
         ok: true,

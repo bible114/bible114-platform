@@ -2,6 +2,8 @@ import React from 'react';
 import Icon from '../Icon';
 import { SCHEDULE_DATA } from '../../data/schedules';
 import { formatReadingRangeForDisplay } from '../../utils/readingRangeDisplay';
+import { resolveReadingDate } from '../../utils/dateChange';
+import { getPlanTotalDays } from '../../data/schedules';
 
 const DateSettingsModal = ({
     show,
@@ -48,13 +50,17 @@ const DateSettingsModal = ({
         return entry ? formatReadingRangeForDisplay(entry.range) : null;
     };
 
-    const saveSelectedDate = async (offset) => {
+    const saveSelectedDate = async (offset, dateLabel) => {
         if (saving) return;
+        const next = resolveReadingDate(
+            currentDay, currentUser?.dayOffset || 0, offset, getPlanTotalDays(planId),
+        );
+        if (next.currentDay !== currentDay
+            && !window.confirm(`${dateLabel} 본문으로 옮길까요?\n\nDAY ${currentDay} → DAY ${next.currentDay}\n완독 횟수와 읽은 기록은 그대로입니다.`)) return;
         setSaving(true);
         setSaveError('');
         try {
-            const newOffset = offset - currentDay + 1;
-            const saved = await changeStartDate(newOffset);
+            const saved = await changeStartDate(offset);
             if (saved === true) {
                 onClose();
             } else {
@@ -113,7 +119,7 @@ const DateSettingsModal = ({
                                 <button key={idx}
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        void saveSelectedDate(offset);
+                                        void saveSelectedDate(offset, `${month + 1}월 ${day}일`);
                                     }}
                                     disabled={saving}
                                     className={`group aspect-square flex flex-col items-center justify-center rounded-lg border transition-all hover:border-purple-400 hover:shadow-sm active:scale-95
