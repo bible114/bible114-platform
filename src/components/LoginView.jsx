@@ -842,7 +842,7 @@ const LoginView = ({
                 </button>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] text-ink/75">
-            <p className="w-full text-center text-[13px] leading-relaxed text-ink/75 [text-wrap:balance] [word-break:keep-all]">기존 기록이 있다면 <span className="whitespace-nowrap">카카오·구글로</span> 새로 시작해 주세요.</p>
+            <p className="w-full text-center text-[13px] leading-relaxed text-ink/75 [text-wrap:balance] [word-break:keep-all]">쓰던 기록이 있다면 <span className="whitespace-nowrap">전에 연결한</span> 카카오·구글 버튼을 눌러 주세요.</p>
             <button type="button" onClick={() => setShowExistingMemberNotice(true)} className="min-h-11 px-1 underline underline-offset-2">
                 기존 성도이신가요? 안내 보기
             </button>

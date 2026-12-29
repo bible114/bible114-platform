@@ -36,11 +36,14 @@ assert.match(login, /password: null/);
 assert.match(login, /shouldShowSocialLoginTransition\('landing'\)/);
 assert.match(login, /dismissSocialLoginTransition\('landing'\)/);
 assert.match(login, /SocialLoginTransitionModal/);
-assert.match(transitionModal, /SOCIAL_LOGIN_TRANSITION_DEADLINE_LABEL/);
-assert.match(transitionModal, /카카오·구글 로그인만 이용합니다/);
-assert.match(transitionModal, /기존 가입자는 새로 가입하지 마세요/);
+assert.match(transitionModal, /카카오·구글로만 로그인해요/);
 assert.match(transitionModal, /기존 진도와 달란트를 그대로 연결하고, 소속 교회도 유지/);
-assert.match(transitionModal, /‘처음 시작하기’로 새 계정을 만들면 이전 기록과 달란트가 나뉠 수/);
+assert.match(transitionModal, /새 계정이 만들어져 예전 기록과 나뉠 수 있어요[\s\S]*교회 관리자에게 먼저 문의/);
+// 직접 연결 화면은 없어졌으므로(68fd6c1) 첫 화면·로그인 오류가 없는 버튼이나 지난 날짜를 안내하면 안 된다.
+for (const [name, source] of [['첫 화면', login], ['안내 창', transitionModal], ['로그인 오류', auth]]) {
+    assert.doesNotMatch(source, /기존 (진도·달란트|기록) 이어보기|7월 31일|8월 1일/, `${name}의 옛 연결 안내`);
+}
+assert.doesNotMatch(entry, /새로 시작해 주세요/, '기존 성도에게 새 계정을 만들라고 안내하면 기록이 나뉜다.');
 assert.match(transition, /2026-08-01T00:00:00\+09:00/);
 assert.match(transition, /SOCIAL_LOGIN_TRANSITION_NOTICE_VERSION = '20260731_v1'/);
 assert.match(dashboard, /hasSocialLoginProvider\(currentUser, auth\.currentUser\)/);

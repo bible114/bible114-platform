@@ -1,8 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import {
-    SOCIAL_LOGIN_TRANSITION_DEADLINE_LABEL,
-    SOCIAL_LOGIN_TRANSITION_START_LABEL,
-} from '../../utils/socialLoginTransition';
 
 const SocialLoginTransitionModal = ({
     show,
@@ -68,30 +64,23 @@ const SocialLoginTransitionModal = ({
                 tabIndex={-1}
                 className="max-h-[calc(100dvh-16px)] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(env(safe-area-inset-bottom,0px)+24px)] shadow-2xl sm:max-h-[calc(100dvh-40px)] sm:rounded-3xl sm:p-6"
             >
-                <div className="rounded-2xl bg-red-50 px-4 py-3 text-center">
-                    <p className="text-sm font-black text-red-700">중요 · 로그인 방식 변경 안내</p>
-                    <p className="mt-1 text-lg font-black text-slate-900">{SOCIAL_LOGIN_TRANSITION_DEADLINE_LABEL}까지 연결해주세요</p>
-                </div>
-
-                <h2 id="social-login-transition-title" className="mt-4 text-xl font-black leading-snug text-slate-900">
-                    {SOCIAL_LOGIN_TRANSITION_START_LABEL}부터<br />카카오·구글 로그인만 이용합니다
+                <p className="text-sm font-black text-blue-700">기존 성도 안내</p>
+                <h2 id="social-login-transition-title" className="mt-1 text-xl font-black leading-snug text-slate-900">
+                    이제 카카오·구글로만 로그인해요
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                    기존 이름·생년월일·비밀번호만으로 로그인하는 방식은 종료될 예정입니다.
+                <p className="mt-2 break-keep text-sm leading-relaxed text-slate-600">
+                    예전의 이름·생년월일·비밀번호 로그인은 끝났어요.
                 </p>
 
                 <div className="mt-4 rounded-2xl border border-blue-200 bg-blue-50 p-4">
-                    <p className="text-sm font-black text-blue-950">기존 가입자는 새로 가입하지 마세요</p>
-                    <p className="mt-1 text-xs font-bold leading-relaxed text-blue-800">
-                        지금 계정에 SNS를 연결하면 기존 진도와 달란트를 그대로 연결하고, 소속 교회도 유지합니다.
+                    <p className="text-sm font-black text-blue-950">
+                        {accountLinkMode ? '지금 계정에 카카오나 구글을 연결해 주세요' : '카카오·구글을 연결한 적이 있다면'}
                     </p>
-                    {!accountLinkMode && (
-                        <ol className="mt-3 space-y-1.5 text-xs font-bold leading-relaxed text-blue-950">
-                            <li>1. 카카오 또는 구글로 시작</li>
-                            <li>2. <strong>기존 진도·달란트 이어보기</strong> 선택</li>
-                            <li>3. 예전 가입 정보를 한 번만 확인</li>
-                        </ol>
-                    )}
+                    <p className="mt-1 break-keep text-sm font-bold leading-relaxed text-blue-800">
+                        {accountLinkMode
+                            ? '기존 진도와 달란트를 그대로 연결하고, 소속 교회도 유지해요.'
+                            : '전에 연결한 버튼으로 로그인해 주세요. 진도와 달란트가 그대로 이어져요.'}
+                    </p>
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -100,7 +89,7 @@ const SocialLoginTransitionModal = ({
                         onClick={onKakao}
                         className="min-h-12 rounded-xl bg-[#FEE500] px-4 py-3 text-sm font-black text-[#191919]"
                     >
-                        카카오 {accountLinkMode ? '연결하기' : '연결 시작'}
+                        {accountLinkMode ? '카카오 연결하기' : '카카오로 로그인'}
                     </button>
                     <button
                         type="button"
@@ -108,25 +97,33 @@ const SocialLoginTransitionModal = ({
                         disabled={googleDisabled}
                         className="min-h-12 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700 disabled:bg-slate-100 disabled:text-slate-400"
                     >
-                        Google {accountLinkMode ? '연결하기' : '연결 시작'}
+                        {accountLinkMode ? '구글 연결하기' : '구글로 로그인'}
                     </button>
                 </div>
                 {googleDisabled && (
                     <p className="mt-2 text-center text-xs font-bold text-amber-700">
-                        카카오톡 안에서는 Google 연결이 제한됩니다. 카카오를 이용하거나 다른 브라우저로 열어주세요.
+                        앱 안에서 연 화면에서는 구글 로그인을 쓸 수 없어요. 카카오를 이용하거나 다른 브라우저로 열어 주세요.
                     </p>
                 )}
 
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs font-bold leading-relaxed text-amber-900">
-                    기존 가입자가 ‘처음 시작하기’로 새 계정을 만들면 이전 기록과 달란트가 나뉠 수 있습니다.
-                </div>
+                {!accountLinkMode && (
+                    <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+                        <p className="text-sm font-black">아직 연결하지 않았다면</p>
+                        <p className="mt-1 break-keep text-sm font-bold leading-relaxed">
+                            바로 시작하면 새 계정이 만들어져 예전 기록과 나뉠 수 있어요. 시작하기 전에 교회 관리자에게 먼저 문의해 주세요.
+                        </p>
+                        <p className="mt-2 break-keep text-sm leading-relaxed">
+                            예전 계정으로 아직 로그인되어 있는 휴대폰이 있다면, 그 휴대폰의 ‘메뉴 → 로그인·바로가기’에서 카카오나 구글을 연결할 수 있어요.
+                        </p>
+                    </div>
+                )}
 
                 <button
                     type="button"
                     onClick={onClose}
                     className="mt-4 min-h-12 w-full rounded-xl bg-slate-800 px-4 py-3 text-sm font-black text-white"
                 >
-                    내용을 확인했습니다
+                    닫기
                 </button>
             </section>
         </div>
