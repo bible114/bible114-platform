@@ -74,6 +74,7 @@ const SocialOnboardingView = ({ tempUser, onComplete }) => {
                         <div className="mb-6 flex items-center justify-center gap-2" aria-label={`${step}단계 / 3단계`}>
                             {[1, 2, 3].map(number => <span key={number} className={`h-2 rounded-full transition-all ${number === step ? 'w-10 bg-blue-600' : number < step ? 'w-5 bg-blue-300' : 'w-5 bg-slate-200'}`} />)}
                         </div>
+                        {step === 1 && <div className="mb-4"><RecordLinkCard onboarding /></div>}
                         {step === 1 && <section className="rounded-3xl bg-white p-6 shadow-sm">
                             <p className="text-xs font-bold text-blue-600">1단계 / 3단계</p>
                             <h1 className="mt-2 text-2xl font-black text-slate-900">교회에서 불리는 이름이 어떻게 되세요?</h1>
@@ -84,7 +85,6 @@ const SocialOnboardingView = ({ tempUser, onComplete }) => {
                             <div className="mt-3"><GuardianConsent birthdate={birthdate} value={guardianConsent} onChange={setGuardianConsent} disabled={busy} /></div>
                             <button type="button" disabled={!name.trim() || !consentReady} onClick={() => setStep(2)} className="mt-4 w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white disabled:bg-slate-300">다음</button>
                         </section>}
-                        {step === 1 && <div className="mt-4"><RecordLinkCard onboarding /></div>}
                         {step === 2 && <div>
                             <div className="mb-4 text-center"><p className="text-xs font-bold text-blue-600">2단계 / 3단계</p><h1 className="mt-2 text-2xl font-black text-slate-900">함께 읽는 단체가 있나요?</h1></div>
                             <CommunityMembershipCard currentUser={{ ...tempUser, name }} setCurrentUser={() => {}} onboarding selectionOnly onJoinComplete={chooseOrganization} onSkip={chooseSolo} skipLabel="🙋 아니요, 혼자 읽어요" />

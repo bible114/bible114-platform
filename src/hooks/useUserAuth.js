@@ -9,7 +9,7 @@ import { normalizeLegacyReadingPosition } from '../utils/platformApi';
 import { restorePendingPersonalMigrationFromAuth } from '../utils/personalAccountMigration';
 import { needsAnnualReadingSync } from '../utils/annualReading.js';
 import { withAsyncTimeout } from '../utils/asyncTimeout.js';
-import { openLinkedRecord } from '../utils/recordLink';
+import { getRecordLinkStatus, openLinkedRecord } from '../utils/recordLink';
 
 const AUTH_PERSISTENCE_TIMEOUT_MS = 8_000;
 const AUTH_RESTORE_TIMEOUT_MS = 20_000;
@@ -294,13 +294,19 @@ export const useUserAuth = () => {
                                 return;
                             }
                         } else {
+                            // 가입 전에 예전 기록 연결을 요청한 분이 승인 뒤 다시 들어온 경우.
+                            const linked = await awaitRestoreStep(openLinkedRecord()).catch(() => null);
+                            if (linked) return;
                             // Auth만 남고 사용자 문서가 없는 고아 세션은 명시적으로 종료한다.
+                            if (discardStaleEvent()) return;
+                            // 연결을 기다리는 분에게는 오류 대신 첫 화면을 보여 준다.
+                            const link = await awaitRestoreStep(getRecordLinkStatus()).catch(() => null);
                             if (discardStaleEvent()) return;
                             setCurrentUser(null);
                             await auth.signOut().catch(signOutError => {
                                 console.error('사용자 문서 없는 인증 세션 종료 실패:', signOutError);
                             });
-                            setAuthError('로그인 계정 정보가 확인되지 않아 세션을 안전하게 종료했습니다. 다시 로그인해주세요.');
+                            if (!link || link.status === 'none') setAuthError('로그인 계정 정보가 확인되지 않아 세션을 안전하게 종료했습니다. 다시 로그인해주세요.');
                         }
                     } catch (e) {
                         if (discardStaleEvent()) return;

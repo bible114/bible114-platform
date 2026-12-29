@@ -87,7 +87,7 @@ for (const faqText of [
     '여기 없는 문제는 우리 교회 관리자(선생님)에게 말씀해주세요',
 ]) assert.ok(readingGuide.includes(faqText), `성도용 FAQ 문구 누락: ${faqText}`);
 assert.doesNotMatch(readingGuide, /로그인이 안 돼요|비밀번호를 잊었어요|며칠 밀렸어요|날짜가 안 맞아요|밀린 날 것부터/);
-assert.equal((readingGuide.match(/question: '/g) || []).length, 4, '성도용 FAQ는 정확히 4문항이어야 한다.');
+assert.equal((readingGuide.match(/question: '/g) || []).length, 5, '성도용 FAQ는 정확히 5문항이어야 한다.');
 assert.match(readingGuide, /<details key=\{question\}/);
 assert.match(readingGuide, /<summary className="min-h-11[^"]*text-slate-700/);
 assert.match(readingGuide, /<section aria-label="자주 묻는 질문 목록" className="text-sm">/);

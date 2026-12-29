@@ -159,7 +159,7 @@ const RecordLinkPanel = ({ churchId, onChanged, toast, onPendingCount }) => {
                 open={dialog?.type === 'undo'}
                 danger
                 title="연결을 되돌릴까요?"
-                message="두 계정이 연결하기 전으로 돌아가요. 연결한 뒤에 읽은 기록과 묵상은 두 계정에서 사라지고 따로 보관돼요."
+                message="두 계정이 연결하기 전으로 돌아가요. 연결한 뒤의 읽기 기록과 묵상은 두 계정에서 빠져 따로 보관돼요."
                 confirmLabel="되돌리기"
                 loading={busy}
                 onConfirm={submit}
