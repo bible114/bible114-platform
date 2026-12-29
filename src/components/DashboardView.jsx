@@ -49,6 +49,7 @@ import {
     HomeScreenHelpBanner,
     BibleQuizCard,
 } from './dashboard';
+import { hasAnnouncement } from './dashboard/AnnouncementBanner';
 import TutorialOverlay from './TutorialOverlay';
 import MobileSessionNotice from './MobileSessionNotice';
 
@@ -167,6 +168,7 @@ const DashboardView = ({
     const [calendarLoading, setCalendarLoading] = useState(false);
     const [calendarError, setCalendarError] = useState('');
     const bibleHeaderRef = useRef(null);
+    const churchNewsRef = useRef(null);
     const observedReadingPositionRef = useRef({
         uid: currentUser?.uid || null,
         cycle: currentUser?.readCount || 1,
@@ -674,27 +676,26 @@ const DashboardView = ({
             >
                 <MobileSessionNotice className="mx-4 mb-6" dismissible />
 
-                {hasCommunity && !isReadingPeople && (
-                    <section aria-label="함께 읽는 통독 현황" className="mb-6">
-                        <div className="mb-3 px-4">
-                            <h2 className="text-base font-black text-slate-800">🏃 함께 읽는 통독 현황</h2>
-                        </div>
-                        <RaceMap
-                            racers={racers}
-                            participantCount={allRacersSorted.length}
-                            departmentChampions={departmentChampions}
-                            getSubgroupDisplay={getSubgroupDisplay}
-                        />
-                    </section>
-                )}
-                <main className="px-4 space-y-6">
+                <main className="px-4 space-y-4 sm:space-y-6">
                     {completionSummary?.completedDay && completionSummary.completedDay !== viewingDay && (
                         <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-center text-emerald-900 shadow-sm">
                             <p className="text-lg font-black">DAY {completionSummary.completedDay} 읽기 완료! 🎉</p>
                         </div>
                     )}
 
-                    {hasCommunity && <AnnouncementBanner announcement={announcement} />}
+                    {hasCommunity && hasAnnouncement(announcement) && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                scheduleScrollIntoView(() => churchNewsRef.current, { block: 'start' });
+                                churchNewsRef.current?.focus({ preventScroll: true });
+                            }}
+                            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[15px] font-bold text-slate-700 hover:border-indigo-200"
+                        >
+                            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-indigo-500" />
+                            교회 소식 보기
+                        </button>
+                    )}
 
                     <BibleReader
                         verseData={verseData}
@@ -750,6 +751,26 @@ const DashboardView = ({
 
                     <DailyVideoCard currentUser={currentUser} />
 
+                    {/* 본문을 첫 화면에 두려고 교회 소식과 통독 현황은 읽기 완료·묵상해설 아래에 둔다(2026-12-29). */}
+                    {hasCommunity && hasAnnouncement(announcement) && (
+                        <div ref={churchNewsRef} tabIndex={-1} className="scroll-mt-4 outline-none [&>aside]:mb-0">
+                            <AnnouncementBanner announcement={announcement} />
+                        </div>
+                    )}
+
+                    {hasCommunity && !isReadingPeople && (
+                        <section aria-label="함께 읽는 통독 현황" className="-mx-4 [&>div:last-child]:mb-0">
+                            <div className="mb-3 px-4">
+                                <h2 className="text-base font-black text-slate-800">🏃 함께 읽는 통독 현황</h2>
+                            </div>
+                            <RaceMap
+                                racers={racers}
+                                participantCount={allRacersSorted.length}
+                                departmentChampions={departmentChampions}
+                                getSubgroupDisplay={getSubgroupDisplay}
+                            />
+                        </section>
+                    )}
                     {socialLinkNotice && (
                         <SocialLinkBanner
                             currentUser={currentUser}

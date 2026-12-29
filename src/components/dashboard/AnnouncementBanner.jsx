@@ -1,8 +1,10 @@
 import React from 'react';
 import MarkdownRenderer from '../MarkdownRenderer';
 
+export const hasAnnouncement = announcement => Boolean(announcement?.enabled && announcement.text);
+
 const AnnouncementBanner = ({ announcement }) => {
-    if (!announcement || !announcement.enabled || !announcement.text) return null;
+    if (!hasAnnouncement(announcement)) return null;
 
     const links = (Array.isArray(announcement.links) ? announcement.links : [])
         .filter(link => link?.url && link?.text);

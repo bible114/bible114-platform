@@ -132,7 +132,7 @@ assert.match(dashboard, /lazy\(\(\) => import\('\.\/dashboard\/TalentShop'\)\)/)
 assert.match(dashboard, /show=\{showFaq\}[\s\S]*mode="faq"/);
 assert.match(dashboard, /setShowFaq=\{setShowFaq\}[\s\S]*setShowTutorial=\{setShowTutorial\}/);
 assert.equal((dashboard.match(/<Suspense fallback=/g) || []).length >= 1, true);
-assert.match(dashboard, /함께 읽는 통독 현황[\s\S]*<RaceMap[\s\S]*<AnnouncementBanner[\s\S]*<BibleReader[\s\S]*belowQuizContent[\s\S]*<TalentShop[\s\S]*<DailyVideoCard[\s\S]*<CommunityRankingSummary[\s\S]*aria-label="읽기왕"[\s\S]*<ReadingChampionSection/);
+assert.match(dashboard, /<BibleReader[\s\S]*belowQuizContent[\s\S]*<TalentShop[\s\S]*<DailyVideoCard[\s\S]*<AnnouncementBanner[\s\S]*함께 읽는 통독 현황[\s\S]*<RaceMap[\s\S]*<CommunityRankingSummary[\s\S]*aria-label="읽기왕"[\s\S]*<ReadingChampionSection/);
 assert.match(app, /getWeeklyMVP=\{\(\) => getWeeklyMVP\(allMembersForRace\)\}/,
     '읽기왕은 현재 부서만이 아니라 활동 중인 교회 전체 명단으로 계산해야 한다.');
 assert.doesNotMatch(app, /getWeeklyMVP=\{\(\) => getWeeklyMVP\(departmentMembers\)\}/,
