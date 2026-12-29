@@ -55,6 +55,8 @@ const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupCl
         return options;
     }, [currentPlanId]);
 
+    const currentVersion = versionOptions.find(option => option.planId === currentPlanId);
+
     const [showNextPlanPrompt, setShowNextPlanPrompt] = useState(false);
 
     const handleGuestVersionChange = (newPlanId) => {
@@ -190,23 +192,20 @@ const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupCl
                 </div>
             </header>
 
-            <div className="max-w-5xl mx-auto w-full mt-6 px-4 space-y-5" style={{ paddingBottom: 'var(--app-fixed-bottom-clearance)' }}>
-                <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-sm text-amber-900 font-medium">
-                    기록은 이 기기에만 저장되며, 브라우저 데이터 삭제 시 사라질 수 있어요. 가입하면 안전하게 보관됩니다.
-                </div>
-                <HomeScreenHelpBanner />
-
+            <div className="max-w-5xl mx-auto w-full mt-3 px-4 space-y-3 sm:mt-5 sm:space-y-5" style={{ paddingBottom: 'var(--app-fixed-bottom-clearance)' }}>
+                {/* 한 줄 단추 모양. 보이지 않게 겹친 select가 그대로 열려 휴대폰 기본 고르기 창을 쓴다. */}
                 {versionOptions.length > 1 && (
-                    <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:flex-row sm:items-center">
-                        <div className="min-w-0">
-                            <p className="text-sm font-bold text-slate-600">읽는 버전</p>
-                            <p className="text-sm text-slate-500">읽을 순서와 번역을 골라보세요.</p>
-                        </div>
+                    <div className="relative flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[15px] font-bold focus-within:ring-2 focus-within:ring-blue-500 sm:mx-auto sm:max-w-xl">
+                        <span aria-hidden="true" className="shrink-0 text-[13px] text-slate-500">읽는 버전</span>
+                        <span aria-hidden="true" className="min-w-0 flex-1 break-keep leading-snug text-slate-800">
+                            {currentVersion ? `${currentVersion.planTitle} · ${currentVersion.versionName}` : '골라 주세요'}
+                        </span>
+                        <span aria-hidden="true" className="shrink-0 text-slate-500">▾</span>
                         <select
                             aria-label="읽는 순서와 성경 번역 선택"
                             value={currentPlanId}
                             onChange={(e) => handleGuestVersionChange(e.target.value)}
-                            className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400 sm:ml-auto sm:w-auto sm:max-w-[65%]"
+                            className="absolute -inset-px cursor-pointer appearance-none text-[16px] opacity-0"
                         >
                             {versionOptions.map(opt => (
                                 <option key={opt.planId} value={opt.planId}>
@@ -214,16 +213,6 @@ const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupCl
                                 </option>
                             ))}
                         </select>
-                    </div>
-                )}
-
-                {currentPlanId.startsWith('nt_') && (
-                    <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                            <p className="text-sm font-bold text-slate-600">퀴즈 난이도</p>
-                            <p className="text-sm text-slate-500">선택한 난이도는 이 기기에 저장돼요.</p>
-                        </div>
-                        <QuizLevelToggle currentUser={currentUser} setCurrentUser={setCurrentUser} />
                     </div>
                 )}
 
@@ -256,9 +245,23 @@ const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupCl
                     handleRead={handleRead}
                     readSubmitting={readSubmitting}
                     bibleHeaderRef={bibleHeaderRef}
+                    completionNote="기록은 이 기기에만 저장되고, 브라우저 데이터를 지우면 사라져요. 가입하면 안전하게 보관돼요."
+                    completionNoteShort="기록은 이 기기에만 저장돼요"
                 />
 
+                {currentPlanId.startsWith('nt_') && (
+                    <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                            <p className="text-sm font-bold text-slate-600">퀴즈 난이도</p>
+                            <p className="text-sm text-slate-500">선택한 난이도는 이 기기에 저장돼요.</p>
+                        </div>
+                        <QuizLevelToggle currentUser={currentUser} setCurrentUser={setCurrentUser} />
+                    </div>
+                )}
+
                 <DailyVideoCard currentUser={currentUser} />
+
+                <HomeScreenHelpBanner />
             </div>
 
             {isSpeaking && (

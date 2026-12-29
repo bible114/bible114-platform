@@ -139,10 +139,22 @@ const Items = ({ items }) => (
     </ul>
 );
 
+// 길잡이를 펼쳐 두고 읽는 분은 다음에도 펼친 채로 본다(이 기기에만 기억).
+const OPEN_KEY = 'b114_guide_open_v1';
+const readOpen = () => {
+    try { return localStorage.getItem(OPEN_KEY) === '1'; } catch { return false; }
+};
+
 const GuideCard = ({ viewingDay, currentUser, fontSize = 18 }) => {
     const planId = currentUser?.planId || '1year_revised';
     const sequence = getActualDay(Number(viewingDay) || 1, currentUser?.dayOffset || 0, 365);
     const [data, setData] = useState(null);
+    const [open, setOpen] = useState(readOpen);
+    const toggleOpen = () => {
+        const next = !open;
+        setOpen(next);
+        try { localStorage.setItem(OPEN_KEY, next ? '1' : '0'); } catch { /* 저장이 막혀도 지금 화면에서는 열고 닫힌다. */ }
+    };
     const boxRef = useRef(null);
     const scrollRef = useRef(null);
     const trackRef = useRef(null);
@@ -194,7 +206,7 @@ const GuideCard = ({ viewingDay, currentUser, fontSize = 18 }) => {
 
     // 다른 날·글씨 크기로 바뀌면 맨 위로, 줄 재기·바 다시 그리기
     useLayoutEffect(() => {
-        if (!guide) return undefined;
+        if (!guide || !open) return undefined;
         const sc = scrollRef.current;
         if (sc) sc.scrollTop = 0;
         let alive = true;
@@ -205,9 +217,25 @@ const GuideCard = ({ viewingDay, currentUser, fontSize = 18 }) => {
         const onResize = () => run();
         window.addEventListener('resize', onResize);
         return () => { alive = false; window.removeEventListener('resize', onResize); };
-    }, [guide, sequence, planId, fontSize, draw]);
+    }, [guide, open, sequence, planId, fontSize, draw]);
 
-    if (!guide) return null;
+    if (data && !guide) return null;
+    const toggle = (
+        <button
+            type="button"
+            onClick={toggleOpen}
+            aria-expanded={open}
+            aria-controls="guide-card"
+            className="flex min-h-[56px] w-full items-center gap-3 border-b border-slate-200 bg-slate-50 px-5 py-2 text-left hover:bg-slate-100"
+        >
+            <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold leading-snug text-[#7A2E5A]">오늘 본문 길잡이 {open ? '닫기' : '보기'}</span>
+                <span className="block min-h-[21px] break-keep text-[15px] leading-snug text-slate-700">{guide ? pick(guide, planId, 'one') : ''}</span>
+            </span>
+            <span aria-hidden="true" className={`shrink-0 text-lg text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`}>▾</span>
+        </button>
+    );
+    if (!guide || !open) return toggle;
     const { meta } = data;
 
     const one = pick(guide, planId, 'one');
@@ -273,6 +301,8 @@ const GuideCard = ({ viewingDay, currentUser, fontSize = 18 }) => {
     }
 
     return (
+        <>
+        {toggle}
         <section
             id="guide-card"
             ref={boxRef}
@@ -297,6 +327,7 @@ const GuideCard = ({ viewingDay, currentUser, fontSize = 18 }) => {
                 ><i /></span>
             </div>
         </section>
+        </>
     );
 };
 

@@ -51,6 +51,12 @@ assert.match(readerSource, /grid-cols-\[44px_minmax\(0,1fr\)_44px\]/);
 assert.match(readerSource, /mt-3 flex flex-wrap items-center justify-center gap-2/);
 assert.match(readerSource, /내 진도 DAY \{currentUser\.currentDay\}로 돌아가기/);
 assert.match(readerSource, /본문 다시 불러오기/);
+// 본문이 첫 화면에서 바로 보이게: 일독 배지는 본문·읽기 완료 아래, 길잡이는 접힌 한 줄, 게스트 안내는 본문 아래(2026-12-29).
+assert.ok(readerSource.indexOf('올해 {yearCompletedRounds}독') > readerSource.lastIndexOf('id="tut-read-btn"'), '일독 배지는 읽기 완료 아래에 있어야 합니다.');
+assert.match(readSource('src/components/dashboard/GuideCard.jsx'), /localStorage\.getItem\(OPEN_KEY\) === '1'[\s\S]*aria-expanded=\{open\}[\s\S]*if \(!guide \|\| !open\) return toggle/);
+assert.ok(guestReaderSource.indexOf('<HomeScreenHelpBanner') > guestReaderSource.indexOf('<BibleReader'), '홈 화면 안내는 본문 아래에 있어야 합니다.');
+assert.match(guestReaderSource, /completionNote="기록은 이 기기에만 저장되고[\s\S]*completionNoteShort="기록은 이 기기에만 저장돼요"/, '게스트는 읽기 완료를 누르기 전에 저장 위치를 알아야 합니다.');
+assert.equal((readerSource.match(/\{completionNote(Short)? && /g) || []).length, 2, '아래 완료 단추와 떠 있는 완료 단추 모두 저장 안내가 붙어야 합니다.');
 assert.match(readerSource, /const handleAdvanceRead = \(\) => \{[\s\S]*scheduleScrollIntoView\(\(\) => bibleHeaderRef\?\.current,[\s\S]*behavior: 'auto'[\s\S]*return handleRead\(\)/);
 assert.match(readerSource, /한 장 더 읽기[\s\S]*onClick=\{handleAdvanceRead\}/);
 assert.match(readerSource, /onClick=\{isAdvanceRead \? handleAdvanceRead : handleRead\}/);

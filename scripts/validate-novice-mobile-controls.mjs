@@ -80,7 +80,8 @@ assert.match(app, /const handleGuestSignupStart = async \(\)[\s\S]*await auth\.s
 assert.match(guest, /가입하고 저장/);
 assert.match(guest, /읽는 순서와 성경 번역 선택/);
 assert.match(guest, /flex-col items-stretch[\s\S]*sm:flex-row/);
-assert.match(guest, /min-h-11 w-full min-w-0[\s\S]*sm:max-w-\[65%\]/);
+// 계획 고르기는 한 줄 단추 모양 위에 select를 겹친다(2026-12-29 본문 먼저 보이기).
+assert.match(guest, /relative flex min-h-11[\s\S]*aria-label="읽는 순서와 성경 번역 선택"[\s\S]*absolute -inset-px cursor-pointer/);
 assert.doesNotMatch(guest, /className="bg-emerald-600[^\n]*text-xs/);
 assert.doesNotMatch(guest, /className="text-xs font-bold text-slate-400 hover:text-red-500 px-1"/);
 assert.match(login, /서비스 정책[\s\S]*inline-flex min-h-11 items-center/);
@@ -92,7 +93,7 @@ assert.equal((platformPopup.match(/inline-flex min-h-11 items-center/g) || []).l
 assert.match(reader, /말씀을 불러오는 중/);
 assert.match(reader, /인터넷이 느리면 잠시 걸릴 수 있어요/);
 assert.equal((reader.match(/min-h-11 min-w-11/g) || []).length >= 6, true);
-assert.match(reader, /text-center text-sm font-medium leading-relaxed text-slate-500/);
+assert.match(reader, /text-center text-\[15px\] font-medium leading-relaxed text-slate-600/);
 assert.doesNotMatch(reader, /내가 읽을 차례|읽을 차례 \$\{currentUser\.currentDay\}/);
 assert.match(reader, /!isCurrentProgressDay[\s\S]*다른 DAY 보는 중/);
 assert.match(raceMap, /getReadingRoundBadgeLabel\(racer\)/);
