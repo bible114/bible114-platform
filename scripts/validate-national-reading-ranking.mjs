@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
+  cleanMaskedName,
   formatNationalReadingProgress,
+  maskName,
   normalizePublicNationalRanking,
   normalizePublicNationalRankingSnapshot,
   PUBLIC_NATIONAL_RANKING_LIMIT,
@@ -50,6 +52,20 @@ assert.deepEqual(
   [],
   '가리지 않은 이름은 공개 순위에서 거부해야 합니다.',
 );
+for (const [name, expected] of [
+  ['홍길동', '홍＊동'], ['홍길동✓', '홍＊동'], ['홍길동 ✓', '홍＊동'], ['홍길동1', '홍＊동'],
+  ['홍길동*', '홍＊동'], ['홍길동 2 ', '홍＊동'], ['홍길✓', '홍＊'], ['홍길', '홍＊'],
+  ['남궁길동', '남＊동'], ['홍길동'.normalize('NFD'), '홍＊동'], ['John2', 'J＊n'],
+  ['홍', '＊'], ['123', '＊'], ['', ''], [null, ''],
+]) assert.equal(maskName(name), expected, `가린 이름: ${JSON.stringify(name)}`);
+for (const [masked, expected] of [
+  ['홍＊✓', '홍＊'], ['홍＊1', '홍＊'], ['홍＊*', '홍＊'], ['홍＊동', '홍＊동'], ['홍＊', '홍＊'], ['＊', '＊'],
+]) assert.equal(cleanMaskedName(masked), expected, `이미 가린 이름: ${masked}`);
+assert.equal(
+  normalizePublicNationalRanking([{ ...validEntries[0], maskedName: '홍＊✓' }])[0].maskedName,
+  '홍＊',
+  '이미 저장된 순위도 표시 문자를 빼고 보여야 합니다.',
+);
 assert.equal(formatNationalReadingProgress({ readCount: 1, currentDay: 200 }), '200일째 읽는 중');
 assert.equal(formatNationalReadingProgress({ readCount: 2, currentDay: 30 }), '1독 · 30일째 읽는 중');
 assert.equal(formatNationalReadingProgress({ readCount: 13, currentDay: 77 }), '12독 · 77일째 읽는 중');
@@ -80,6 +96,9 @@ assert.doesNotMatch(rankingComponent, /🥇|🥈|🥉/);
 assert.match(syncScript, /PUBLIC_NATIONAL_RANKING_LIMIT/);
 assert.match(syncScript, /schemaVersion !== 3/);
 assert.match(syncScript, /exactKeys\(entry, \['sourceRow', 'maskedName', 'readCount', 'currentDay'\]\)/);
+assert.match(syncScript, /const maskedName = cleanMaskedName\(entry\.maskedName\)/);
+assert.match(syncScript, /const maskedName = maskName\(data\.name\)/);
+assert.doesNotMatch(syncScript, /const maskName =/, '가리는 규칙은 publicNationalRanking.js 하나만 써야 합니다.');
 assert.match(syncScript, /calculatedTotalProgressDays/);
 assert.match(syncScript, /data\.excludeFromPublicStats === true/);
 assert.match(syncScript, /data\.hideFromPublicRanking === true/);

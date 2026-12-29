@@ -804,10 +804,10 @@ const LoginView = ({
         </div>
     );
 
-    // 기존 성도 안내: 문구와 단추는 따로 고치고 있으므로 이 블록만 바꾸면 되게 떼어 둔다.
+    // 기존 성도 안내
     const renderExistingMemberNotice = () => (
         <div className="mt-5 flex flex-wrap items-center gap-x-3 text-[15px] text-ink/80">
-            <p className="w-full leading-relaxed [word-break:keep-all]">기존 기록이 있다면 <span className="whitespace-nowrap">카카오·구글로</span> 새로 시작해 주세요.</p>
+            <p className="w-full leading-relaxed [word-break:keep-all]">쓰던 기록이 있다면 전에 연결한 <span className="whitespace-nowrap">카카오·구글</span> 버튼을 눌러 주세요.</p>
             <button type="button" onClick={() => setShowExistingMemberNotice(true)} className="min-h-11 underline underline-offset-2">
                 기존 성도이신가요? 안내 보기
             </button>

@@ -76,7 +76,8 @@ assert.match(
 assert.match(guestReaderSource, /totalPlanDays=\{totalPlanDays\}[\s\S]*bibleHeaderRef=\{bibleHeaderRef\}/);
 assert.match(
     guestReaderSource,
-    /const totalDays = getPlanTotalDays\(newPlanId\)[\s\S]*\(\(previousDay - 1\) % totalDays\) \+ 1/,
+    /changeGuestPlan\(newPlanId, \{ restart: showNextPlanPrompt \}\)[\s\S]*currentDay: nextDay[\s\S]*setViewingDay\(nextDay\)/,
+    '게스트 계획 변경의 Day 계산은 guestStorage의 changeGuestPlan을 따라야 합니다(계산 검사는 validate:guest-plan).',
 );
 assert.match(
     appSource,

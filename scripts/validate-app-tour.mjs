@@ -49,7 +49,10 @@ for (const [id, source] of [
 
 assert.match(overlay, /role="dialog"/);
 assert.match(overlay, /aria-modal="true"/);
-assert.match(overlay, /투어 종료/);
+assert.match(overlay, /onClick=\{onClose\}[^>]*>\s*투어 종료/);
+// 체험 화면 위에 따로 띄운 종료 버튼은 안내 막 뒤에 깔려 눌리지 않고 메뉴 버튼만 가린다. 종료는 안내 카드가 맡는다.
+assert.doesNotMatch(demo, /<button/, '체험 화면에는 투어가 설명하는 화면을 가리는 버튼을 두지 않습니다.');
+assert.match(demo, /<TutorialOverlay onClose=\{onClose\}/);
 
 const demoLayer = Number(demo.match(/demo-tour-root[^"]*z-\[(\d+)\]/)?.[1]);
 const adLayer = Number(index.match(/#kakao-static-ad-layer\s*\{[\s\S]*?z-index:\s*(\d+)/)?.[1]);

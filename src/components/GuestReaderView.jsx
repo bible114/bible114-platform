@@ -3,7 +3,7 @@ import { PLAN_TYPES, BIBLE_VERSIONS } from '../data/bible_options';
 import { getPlanTotalDays } from '../data/schedules';
 import { useBibleContent } from '../hooks/useBibleContent';
 import { useTTS } from '../hooks/useTTS';
-import { recordGuestRead, saveGuestState } from '../utils/guestStorage';
+import { changeGuestPlan, recordGuestRead } from '../utils/guestStorage';
 import { scheduleScrollIntoView } from '../utils/readingFlowScroll';
 import { DailyVideoCard, BibleReader, QuizLevelToggle, HomeScreenHelpBanner } from './dashboard';
 
@@ -59,10 +59,7 @@ const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupCl
 
     const handleGuestVersionChange = (newPlanId) => {
         if (!newPlanId || newPlanId === currentPlanId) return;
-        const totalDays = getPlanTotalDays(newPlanId);
-        const previousDay = Math.max(1, Number(currentUser?.currentDay) || 1);
-        const nextDay = showNextPlanPrompt ? 1 : ((previousDay - 1) % totalDays) + 1;
-        saveGuestState({ planId: newPlanId, currentDay: nextDay });
+        const { currentDay: nextDay } = changeGuestPlan(newPlanId, { restart: showNextPlanPrompt });
         setCurrentUser(prev => (prev ? { ...prev, planId: newPlanId, currentDay: nextDay } : prev));
         setViewingDay(nextDay);
         setShowNextPlanPrompt(false);
