@@ -79,6 +79,16 @@ export const saveGuestState = (partial) => {
     return next;
 };
 
+// 읽는 계획을 바꾼다. 읽은 기록이 없으면 달력으로 정한 Day를 다른 계획으로 환산하지 않고
+// 새 계획의 첫 화면 Day(60일 계획은 1, 1년 계획은 오늘 날짜)에서 시작한다.
+export const changeGuestPlan = (planId, { restart = false } = {}) => {
+    const current = getGuestState();
+    let currentDay = getTodayPlanDay(planId);
+    if (restart) currentDay = 1;
+    else if (current.lastReadDate) currentDay = ((current.currentDay - 1) % getPlanTotalDays(planId)) + 1;
+    return saveGuestState({ planId, currentDay });
+};
+
 export const recordGuestRead = (viewingDay) => {
     const today = new Date().toDateString();
     const current = getGuestState();
@@ -108,8 +118,10 @@ export const recordGuestRead = (viewingDay) => {
         else if (diffDays === 0) streak = current.streak;
     }
 
+    // 첫 완료 전의 currentDay는 달력에서 온 값이라 자정이 지나면 바뀐다. 화면에서 읽은 Day를 기준으로 삼는다.
+    const progressDay = current.lastReadDate ? current.currentDay : completedDay;
     const next = saveGuestState({
-        currentDay: current.currentDay >= totalDays ? 1 : current.currentDay + 1,
+        currentDay: progressDay >= totalDays ? 1 : progressDay + 1,
         streak,
         lastReadDate: today,
         readDates,
