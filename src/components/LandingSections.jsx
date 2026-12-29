@@ -3,21 +3,6 @@ import { eras, visit } from '../data/guide114_meta.json';
 import { getGuestState } from '../utils/guestStorage';
 import { getTodayReading } from '../utils/todayReading';
 
-// 문단: 좌우정렬 + 글자 단위 줄바꿈. 숫자가 갈라지거나 끝 한 글자만 떨어지지 않게 묶는다.
-const Paragraph = ({ children, className = '' }) => {
-    const text = String(children);
-    const tailAt = text.length - (text.match(/[가-힣A-Za-z0-9]\s?[가-힣A-Za-z0-9][^가-힣A-Za-z0-9]*$/)?.[0].length || 0);
-    const head = text.slice(0, tailAt).split(/(\d+[가-힣]?)/);
-    return (
-        <p className={`text-justify [line-break:strict] [word-break:break-all] ${className}`}>
-            {head.map((part, index) => (
-                index % 2 ? <span key={index} className="whitespace-nowrap">{part}</span> : part
-            ))}
-            <span className="whitespace-nowrap">{text.slice(tailAt)}</span>
-        </p>
-    );
-};
-
 // 카드 전체가 단추 하나다. 안의 글은 미리보기일 뿐 따로 눌리는 것이 없다.
 export const TodayReadingCard = ({ onOpen, disabled }) => {
     const { day, passages, isContinuing } = getTodayReading(getGuestState());
@@ -111,9 +96,9 @@ export const FourTimesSection = () => (
                     <span className="block">1년에 한 번 읽고,</span>
                     <span className="block">네 번 읽는 효과</span>
                 </h2>
-                <Paragraph className="mt-5 text-[17px] leading-[1.75] text-cream/90 lg:text-[18px]">
+                <p className="break-keep [text-wrap:pretty] mt-5 text-[17px] leading-[1.75] text-cream/90 lg:text-[18px]">
                     성경의 여러 시대를 3개월마다 다시 만나도록 순서를 짰어요. 밀려도 다음 분기에 다시 시작할 수 있어요. 114는 1년에 1번 읽고 4번 읽는 효과를 낸다는 뜻이에요.
-                </Paragraph>
+                </p>
                 <p className="mt-5 break-keep text-[15px] leading-relaxed text-cream/80 lg:text-[16px]">
                     읽기표를 만든 이: 조병수 <span className="whitespace-nowrap">(합동신학대학원대학교 명예교수)</span>
                 </p>
