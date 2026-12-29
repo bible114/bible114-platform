@@ -2,6 +2,7 @@ import { auth, db } from './firebase';
 import { makePseudoEmail, makeUnaffiliatedIdentity, userDocToState, migratePersonalTalentWalletIfNeeded } from './helpers';
 import { writeMemberCredentials } from './memberCredentials';
 import { loadUserExtraOrgs } from './roster';
+import { hasSocialLoginProvider } from './socialLoginTransition';
 import { convertToPersonalAccount, createRequestId } from './platformApi';
 import {
     buildRecoveredPersonalMigrationState,
@@ -63,6 +64,10 @@ const runMigration = async ({ currentUser, phone4 }) => {
     }
 
     const pending = getPendingPersonalMigration(currentUser.uid);
+    // 로그인은 카카오·구글만 된다. 연결 없이 전환하면 로그아웃한 뒤 다시 들어올 수 없다.
+    if (!pending && !hasSocialLoginProvider(currentUser, firebaseUser)) {
+        throw migrationError('migration/social-required', '카카오나 구글을 먼저 연결해 주세요.');
+    }
     const normalizedPhone4 = String(phone4 || pending?.phone4 || '').trim();
     if (!/^\d{4}$/.test(normalizedPhone4)) {
         throw migrationError('migration/phone4-required', '전화번호 뒤 4자리를 입력해주세요.');

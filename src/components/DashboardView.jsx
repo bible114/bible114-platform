@@ -52,6 +52,7 @@ import {
 import { hasAnnouncement } from './dashboard/AnnouncementBanner';
 import TutorialOverlay from './TutorialOverlay';
 import MobileSessionNotice from './MobileSessionNotice';
+import RecordLinkCard from './RecordLinkCard';
 
 const TalentShop = lazy(() => import('./dashboard/TalentShop'));
 const ReadingChampionSection = lazy(() => import('./dashboard/ReadingChampionSection'));
@@ -632,6 +633,7 @@ const DashboardView = ({
                                 onGoogleLink={onGoogleLink}
                                 onKakaoLink={onKakaoLink}
                             />
+                            {currentUser?.role === 'member' && currentUser.accountType === 'personal' && !currentUser.recordLinked && <RecordLinkCard />}
                             <HomeScreenHelpBanner />
                         </div>
                     </section>
@@ -798,7 +800,7 @@ const DashboardView = ({
                         />
                     </div>
 
-                    <PersonalAccountMigrationCard currentUser={currentUser} onMigrate={onPersonalAccountMigrate} />
+                    <PersonalAccountMigrationCard currentUser={currentUser} onMigrate={onPersonalAccountMigrate} onKakaoLink={onKakaoLink} onGoogleLink={onGoogleLink} />
 
                     {hasCommunity && !isReadingPeople && (
                         <CommunityRankingSummary

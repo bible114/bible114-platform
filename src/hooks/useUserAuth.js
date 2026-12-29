@@ -9,6 +9,7 @@ import { normalizeLegacyReadingPosition } from '../utils/platformApi';
 import { restorePendingPersonalMigrationFromAuth } from '../utils/personalAccountMigration';
 import { needsAnnualReadingSync } from '../utils/annualReading.js';
 import { withAsyncTimeout } from '../utils/asyncTimeout.js';
+import { openLinkedRecord } from '../utils/recordLink';
 
 const AUTH_PERSISTENCE_TIMEOUT_MS = 8_000;
 const AUTH_RESTORE_TIMEOUT_MS = 20_000;
@@ -117,6 +118,12 @@ export const useUserAuth = () => {
 
                         if (userDoc.exists) {
                             const userData = userDoc.data() || {};
+                            // 관리자가 예전 기록에 연결한 계정이면 예전 계정으로 바꿔 로그인한다.
+                            // 이어지는 화면은 새 로그인 이벤트가 처리한다.
+                            if (userData.recordLinkedAway === true) {
+                                const linked = await awaitRestoreStep(openLinkedRecord());
+                                if (linked) return;
+                            }
                             // 삭제 처리된 계정은 역할과 관계없이 Firebase Auth 세션이 남아 있어도
                             // 화면으로 복원하지 않는다. 마이그레이션 등 후속 쓰기도
                             // 시작하기 전에 로컬 상태를 비우고 인증 세션을 종료한다.

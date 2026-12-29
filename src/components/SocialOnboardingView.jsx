@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { getVisibleBibleVersions, getVisiblePlanTypes } from '../data/bible_options';
 import { UNAFFILIATED_CHURCH_ID, UNAFFILIATED_CHURCH_NAME } from '../data/constants';
+import RecordLinkCard from './RecordLinkCard';
 import CommunityMembershipCard from './dashboard/CommunityMembershipCard';
 import { GuardianConsent, PolicyConsent } from './policies';
 import { createEmptyPolicyConsents } from '../data/servicePolicies';
@@ -83,6 +84,7 @@ const SocialOnboardingView = ({ tempUser, onComplete }) => {
                             <div className="mt-3"><GuardianConsent birthdate={birthdate} value={guardianConsent} onChange={setGuardianConsent} disabled={busy} /></div>
                             <button type="button" disabled={!name.trim() || !consentReady} onClick={() => setStep(2)} className="mt-4 w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white disabled:bg-slate-300">다음</button>
                         </section>}
+                        {step === 1 && <div className="mt-4"><RecordLinkCard onboarding /></div>}
                         {step === 2 && <div>
                             <div className="mb-4 text-center"><p className="text-xs font-bold text-blue-600">2단계 / 3단계</p><h1 className="mt-2 text-2xl font-black text-slate-900">함께 읽는 단체가 있나요?</h1></div>
                             <CommunityMembershipCard currentUser={{ ...tempUser, name }} setCurrentUser={() => {}} onboarding selectionOnly onJoinComplete={chooseOrganization} onSkip={chooseSolo} skipLabel="🙋 아니요, 혼자 읽어요" />

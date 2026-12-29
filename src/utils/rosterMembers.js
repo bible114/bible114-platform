@@ -22,6 +22,8 @@ export const rosterSnapshotToMembers = (snapshot) => {
         const path = String(doc.ref?.path || '');
         const pathParts = path.split('/');
         const orgId = doc.ref?.parent?.parent?.id || '';
+        // 예전 계정에 연결하고 닫은 새 계정은 명부에 한 사람이 두 번 보이지 않게 뺀다.
+        if (data.recordLinkedAway === true) return [];
         if (!doc.id || data.uid !== doc.id || !orgId
             || pathParts.length !== 4 || pathParts[0] !== 'churches'
             || pathParts[1] !== orgId || pathParts[2] !== 'roster' || pathParts[3] !== doc.id) return [];

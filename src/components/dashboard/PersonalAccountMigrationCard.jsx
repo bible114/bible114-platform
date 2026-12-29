@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { UNAFFILIATED_CHURCH_ID } from '../../data/constants';
+import { auth } from '../../utils/firebase';
+import { hasSocialLoginProvider } from '../../utils/socialLoginTransition';
 
 const DISMISS_KEY = 'b114_personal_migration_dismissed_until';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
-const PersonalAccountMigrationCard = ({ currentUser, onMigrate }) => {
+const PersonalAccountMigrationCard = ({ currentUser, onMigrate, onKakaoLink, onGoogleLink }) => {
     const [visible, setVisible] = useState(false);
     const [open, setOpen] = useState(false);
     const [phone4, setPhone4] = useState('');
@@ -36,6 +38,7 @@ const PersonalAccountMigrationCard = ({ currentUser, onMigrate }) => {
     }, [open]);
 
     if (!visible || !eligible) return null;
+    const canSignInAgain = hasSocialLoginProvider(currentUser, auth?.currentUser);
 
     const dismiss = () => {
         localStorage.setItem(DISMISS_KEY, String(Date.now() + SEVEN_DAYS_MS));
@@ -76,11 +79,19 @@ const PersonalAccountMigrationCard = ({ currentUser, onMigrate }) => {
                         <p>• 교회를 옮겨도 계정과 읽기 기록이 유지됩니다.</p>
                         <p>• 교회와 동아리 등 여러 공동체에 함께 참여할 수 있습니다.</p>
                     </div>
+                    {canSignInAgain ? <>
                     <label className="mt-5 block text-xs font-bold text-slate-600" htmlFor="migration-phone4">전화번호 뒤 4자리</label>
                     <input id="migration-phone4" inputMode="numeric" maxLength={4} value={phone4} onChange={event => setPhone4(event.target.value.replace(/\D/g, ''))} placeholder="예: 1234" className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-base" />
-                    <p className="mt-3 text-xs leading-5 text-amber-700">전환 후 첫 로그인은 카카오·구글 → <b>기존 진도·달란트 이어보기</b> → <b>소속 교회 없이 혼자 읽었어요</b>를 선택하고 이름·생년월일·전화 뒤 4자리·기존 비밀번호를 한 번 확인해주세요.</p>
+                    <p className="mt-3 text-xs leading-5 text-slate-600">전환한 뒤에도 연결한 카카오·구글로 로그인해요.</p>
                     {error && <p role="alert" className="mt-3 text-xs font-bold text-red-600">{error}</p>}
                     <button type="submit" className="mt-5 w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white">개인 계정으로 전환하기</button>
+                    </> : <>
+                        <p className="mt-5 break-keep text-sm font-bold leading-relaxed text-amber-900">카카오나 구글을 먼저 연결해 주세요. 연결하지 않고 전환하면 로그아웃한 뒤 다시 들어올 수 없어요.</p>
+                        <div className="mt-4 grid grid-cols-2 gap-2">
+                            <button type="button" onClick={onKakaoLink} className="min-h-12 rounded-xl bg-[#FEE500] px-3 text-sm font-black text-[#191919]">카카오 연결하기</button>
+                            <button type="button" onClick={() => { setOpen(false); onGoogleLink?.(); }} className="min-h-12 rounded-xl border border-slate-200 bg-white px-3 text-sm font-black text-slate-700">구글 연결하기</button>
+                        </div>
+                    </>}
                 </form>
             </div>}
         </>

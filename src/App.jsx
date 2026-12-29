@@ -817,7 +817,7 @@ const App = () => {
         try {
             const migratedUser = await migrateChurchMemberToPersonal({ currentUser, phone4 });
             setCurrentUser(migratedUser);
-            alert("전환 완료! 다음 로그인은 카카오·구글 → '기존 진도·달란트 이어보기' → '소속 교회 없이 혼자 읽었어요' 순서로 연결해주세요.");
+            alert('개인 계정으로 전환했어요. 다음에도 연결한 카카오·구글로 로그인해 주세요.');
         } catch (error) {
             console.error('개인 계정 전환 실패:', error);
             alert(error?.message || '전환을 완료하지 못했습니다. 잠시 후 다시 시도해주세요.');

@@ -338,7 +338,7 @@ const googlePersonalStart = authFlow.slice(
     authFlow.indexOf('const handleGoogleLink = async'),
 );
 assert.match(googlePersonalStart, /existingDoc = await awaitInteractiveAuthStep\([\s\S]*userRef\.get\(\{ source: 'server' \}\),[\s\S]*deadline/);
-assert.match(googlePersonalStart, /existingDoc = await awaitInteractiveAuthStep\([\s\S]*if \(auth\.currentUser\?\.uid !== cred\.user\.uid\) throw new Error\('SOCIAL_AUTH_CHANGED'\);\s*if \(existingDoc\.exists\)/);
+assert.match(googlePersonalStart, /existingDoc = await awaitInteractiveAuthStep\([\s\S]*if \(auth\.currentUser\?\.uid !== cred\.user\.uid\) throw new Error\('SOCIAL_AUTH_CHANGED'\);\s*if \(!existingDoc\.exists \|\| existingDoc\.data\(\)\?\.recordLinkedAway === true\) \{[\s\S]{0,200}\}\s*if \(existingDoc\.exists\)/);
 assert.match(googlePersonalStart, /let popupUid = null[\s\S]*popupUid = cred\?\.user\?\.uid \|\| null/);
 assert.match(googlePersonalStart, /if \(GOOGLE_ADMIN_ROLES\.has\(existingDoc\.data\(\)\?\.role\)\)[\s\S]*return await finishAdminLogin\(cred, \{[\s\S]*requireRegisteredAdmin: true,[\s\S]*deadline,[\s\S]*return await openExistingSocialUser\(cred\.user, existingDoc, loginTiming, deadline\)/);
 assert.match(googlePersonalStart, /auth\.currentUser\?\.uid === popupUid[\s\S]*!isInteractiveAuthTimeout\(error\)[\s\S]*await auth\.signOut/);

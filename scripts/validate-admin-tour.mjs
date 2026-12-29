@@ -45,6 +45,6 @@ assert.match(tutorial, /isMobile[\s\S]*bottom: 12/);
 assert.doesNotMatch(tutorial, /4개의 탭|이름순 \/ 진행순 \/ 점수순|오른쪽에 3가지 관리 버튼/);
 assert.match(tutorial, /목양 대시보드/);
 assert.match(tutorial, /달란트 상점 운영/);
-assert.match(tutorial, /기존 성도는 새 가입 대신 카카오·구글/);
+assert.match(tutorial, /기존 성도가 예전 기록 연결을 요청하면[\s\S]*본인을 확인/);
 
 console.log('관리자 화면 투어 검증 통과');

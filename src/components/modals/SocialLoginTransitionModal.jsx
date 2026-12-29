@@ -110,7 +110,7 @@ const SocialLoginTransitionModal = ({
                     <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
                         <p className="text-sm font-black">아직 연결하지 않았다면</p>
                         <p className="mt-1 break-keep text-sm font-bold leading-relaxed">
-                            바로 시작하면 새 계정이 만들어져 예전 기록과 나뉠 수 있어요. 시작하기 전에 교회 관리자에게 먼저 문의해 주세요.
+                            카카오나 구글로 시작한 뒤 ‘예전 기록이 있어요’에서 요청해 주세요. 교회 관리자가 본인인지 확인하면 예전 기록이 이어져요.
                         </p>
                         <p className="mt-2 break-keep text-sm leading-relaxed">
                             예전 계정으로 아직 로그인되어 있는 휴대폰이 있다면, 그 휴대폰의 ‘메뉴 → 로그인·바로가기’에서 카카오나 구글을 연결할 수 있어요.

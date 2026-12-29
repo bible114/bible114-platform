@@ -1,6 +1,8 @@
 import React from 'react';
 import Icon from './Icon';
 import GoogleLinkCard from './admin/GoogleLinkCard';
+import RecordLinkPanel from './admin/RecordLinkPanel';
+import ToastContainer, { useToast } from './admin/Toast';
 import { firebase } from '../utils/firebase';
 import ChurchAdminView from './ChurchAdminView';
 import { adminPreviewDailyVideo, adminRenameChurch, adminSetChurchLifecycle, adminSetChurchVisibility, ensureUnaffiliatedChurch, rebuildPlatformStats, rebuildPublicChurches } from '../utils/platformApi';
@@ -35,6 +37,8 @@ const PlatformAdminView = ({
     const [statsRefreshing, setStatsRefreshing] = React.useState(false);
     const [deleteUserConfirm, setDeleteUserConfirm] = React.useState(null); // { uid, name }
     const [viewingChurchAsAdmin, setViewingChurchAsAdmin] = React.useState(false);
+    const recordLinkToast = useToast();
+    const [recordLinkChurchId, setRecordLinkChurchId] = useState(UNAFFILIATED_CHURCH_ID);
     // 검색 숨김 토글의 낙관적 반영 (allChurches는 prop이라 로컬 오버라이드로 관리)
     const [hiddenOverrides, setHiddenOverrides] = React.useState({});
     const [hiddenToggling, setHiddenToggling] = React.useState(false);
@@ -979,6 +983,19 @@ const PlatformAdminView = ({
                 )}
 
                 {/* ── 회원 목록 ── */}
+                {tab === 'members' && (
+                    <div className="space-y-3">
+                        <label className="block text-sm font-bold text-slate-700">
+                            예전 기록 연결을 볼 교회
+                            <select value={recordLinkChurchId} onChange={event => setRecordLinkChurchId(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:ml-2 sm:w-auto">
+                                <option value={UNAFFILIATED_CHURCH_ID}>교회 없이 혼자 읽던 성도</option>
+                                {(Array.isArray(allChurches) ? allChurches : []).filter(church => church.id !== UNAFFILIATED_CHURCH_ID && church.isDeleted !== true).map(church => <option key={church.id} value={church.id}>{church.name}</option>)}
+                            </select>
+                        </label>
+                        <RecordLinkPanel churchId={recordLinkChurchId} toast={recordLinkToast} />
+                        <ToastContainer toasts={recordLinkToast.toasts} onClose={recordLinkToast.removeToast} />
+                    </div>
+                )}
                 {tab === 'members' && (
                     <div className="bg-white rounded-xl shadow-sm p-6">
                         <div className="flex justify-between items-center mb-4">

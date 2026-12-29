@@ -154,6 +154,7 @@ export const userDocToState = (doc) => {
         authProvider: d.authProvider || null,
         authProviders: Array.isArray(d.authProviders) ? d.authProviders : [],
         primaryOrgId: d.primaryOrgId || null,
+        recordLinked: Boolean(d.recordLinkedAt),
         churchId: d.churchId || null,
         churchName: d.churchName || null,
         extraMemberships: Array.isArray(d.extraMemberships) ? d.extraMemberships : [],

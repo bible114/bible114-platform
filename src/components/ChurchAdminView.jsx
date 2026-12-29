@@ -10,6 +10,7 @@ import {
     ProgressBar,
     DonutStat,
     AdminDataTable,
+    RecordLinkPanel,
     SlideOverPanel,
     ConfirmDialog,
     ToastContainer,
@@ -194,6 +195,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
     const [tab, setTab] = useState('dashboard');
     const [showTutorial, setShowTutorial] = useState(false);
     const toast = useToast();
+    const [pendingRecordLinks, setPendingRecordLinks] = useState(0);
 
     // 교인 관리
     const [sortBy, setSortBy] = useState('name');
@@ -1426,10 +1428,10 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
     </div>
     <div class="section">
       <h2>1️⃣ 카카오·구글로 시작</h2>
-      <div class="legacy-alert"><b>기존 성도님:</b> 7월 31일까지 카카오·구글을 연결해주세요. 새로 가입하거나 교회를 다시 찾지 마세요. 소셜 로그인 뒤 <b>"기존 진도·달란트 이어보기"</b>를 누르면 기록이 그대로 연결됩니다. 8월 1일부터는 카카오·구글 로그인만 이용합니다.</div>
+      <div class="legacy-alert"><b>기존 성도님:</b> 이제 카카오·구글로만 로그인해요. 전에 연결한 버튼이 있다면 그 버튼을 누르면 기록이 그대로 이어져요. 연결한 적이 없다면 아래 ②를 따라 해 주세요.</div>
       <div class="step"><span class="num">①</span><span>QR로 접속한 뒤 <b>카카오로 시작</b> 또는 <b>구글로 시작</b>을 눌러주세요</span></div>
-      <div class="step"><span class="num">②</span><span><b>기존 성도</b>: <b>기존 진도·달란트 이어보기</b> → 기존 교회·이름·생년월일을 입력하고 교회 관리자에게 기록 연결을 요청</span></div>
-      <div class="step"><span class="num">③</span><span><b>신규 성도만</b>: <b>처음 시작하기</b> → 이름·생년월일 입력 → <b>"${churchName}"</b> 찾기</span></div>
+      <div class="step"><span class="num">②</span><span><b>연결한 적 없는 기존 성도</b>: <b>예전 기록이 있어요</b> → 예전 교회·이름·생년월일 입력 → 교회 관리자가 확인하면 연결</span></div>
+      <div class="step"><span class="num">③</span><span><b>신규 성도</b>: 이름·생년월일 입력 → <b>"${churchName}"</b> 찾기</span></div>
       <div class="step"><span class="num">④</span><span>신규 성도의 교회 입장코드: ${codeBlock}</span></div>
     </div>
     <div class="section">
@@ -1508,7 +1510,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
 
   <div class="sec"><h2>👥 교인 관리</h2><ul>
     <li>이름 검색, 부서/읽기 상태 필터, 교인을 클릭하면 상세 정보가 열려요.</li>
-    <li><b>예전 기록을 아직 연결하지 못한 교인</b>: 카카오·구글 로그인 뒤 기존 교회·이름·생년월일을 확인하고 교회 관리자에게 기록 연결을 요청하도록 안내해주세요.</li>
+    <li><b>예전 기록 연결 요청</b>: 교인이 요청하면 이 탭 맨 위에 나와요. <b>본인을 직접 만나거나 전화해서 확인한 뒤</b> 연결해 주세요. 잘못 연결했다면 "연결한 기록"에서 되돌릴 수 있어요.</li>
     <li>여러 명 선택 후 주 소속 일괄 변경도 가능해요. CSV 내보내기로 명단을 저장할 수 있어요.</li>
   </ul></div>
 
@@ -1527,13 +1529,13 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
   </ul></div>
 
   <div class="sec"><h2>⚙️ 설정 — 인쇄물 · 입장코드</h2><ul>
-    <li><b>성도용 로그인·가입 안내문 인쇄</b>: 기존 성도의 기록 연결과 신규 성도의 가입 방법이 담긴 A4 — 7월 31일까지 전체 성도에게 다시 안내해주세요.</li>
+    <li><b>성도용 로그인·가입 안내문 인쇄</b>: 기존 성도의 기록 연결과 신규 성도의 가입 방법이 담긴 A4예요.</li>
     <li>교회 입장코드 변경도 여기서 해요 (가입할 때 교인이 입력하는 코드). <b>코드를 입력·변경한 바로 그 자리에서 안내문을 인쇄</b>하면 자동으로 들어갑니다.</li>
   </ul></div>
 
   <div class="sec"><h2>❓ 자주 묻는 질문</h2><ul>
-    <li><b>기존 성도가 어떻게 들어가나요?</b> → 카카오·구글 시작 → <b>기존 진도·달란트 이어보기</b>입니다. "처음 시작하기"와 교회 찾기는 누르지 않도록 안내하세요.</li>
-    <li><b>교인이 로그인이 안 된대요</b> → 전에 연결한 카카오·구글 버튼이 맞는지 확인하세요. 예전 기록 연결이 필요하면 교회 관리자에게 기록 연결을 요청하도록 안내하세요.</li>
+    <li><b>기존 성도가 어떻게 들어가나요?</b> → 전에 연결한 카카오·구글 버튼으로 들어와요. 연결한 적이 없다면 카카오나 구글로 시작한 뒤 <b>예전 기록이 있어요</b>를 눌러 요청하면 돼요. 이미 새로 시작했다면 메뉴의 <b>로그인·바로가기</b>에서 요청할 수 있어요.</li>
+    <li><b>교인이 로그인이 안 된대요</b> → 전에 연결한 카카오·구글 버튼이 맞는지 확인하세요.</li>
     <li><b>가입 안내문의 입장코드 칸이 비어 있어요</b> → 코드는 원문을 저장하지 않아요. 설정에서 코드를 입력·변경한 직후 인쇄하거나 빈칸에 직접 적어주세요.</li>
     <li><b>교인이 날짜가 밀렸대요</b> → 밀린 날부터 이어 읽으면 됩니다. 읽기 불이익은 없고 연속 보너스만 다시 시작해요. 날짜는 성도 화면의 📅 날짜 설정에서 맞출 수 있어요.</li>
     <li><b>수령 완료를 잘못 눌렀어요</b> → 해당 구매를 취소·환불해 달란트를 돌려준 뒤 다시 처리해주세요.</li>
@@ -1923,7 +1925,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
 
     const TABS = [
         ['dashboard', '📊 대시보드'],
-        ['members', '👥 교인 관리'],
+        ['members', `👥 교인 관리${pendingRecordLinks > 0 ? ` (${pendingRecordLinks})` : ''}`],
         ['talentShop', `⭐ 달란트 상점${pendingPurchaseCount > 0 ? ` (${pendingPurchaseCount})` : ''}`],
         ['org', '📋 조직'],
         ['announcement', '📢 공지'],
@@ -2028,6 +2030,15 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
                         )}
 
                         {/* ── 교인 관리 ── */}
+                        {/* 요청 수를 탭에 보이려고 화면을 열 때부터 불러오고, 교인 관리에서만 보여준다. */}
+                        <div className={tab === 'members' ? 'mb-5' : 'hidden'}>
+                            <RecordLinkPanel
+                                churchId={currentUser.churchId}
+                                toast={toast}
+                                onChanged={loadData}
+                                onPendingCount={setPendingRecordLinks}
+                            />
+                        </div>
                         {tab === 'members' && (
                             <MembersTab ctx={{
                                 members, filteredMembers, memberDepartmentFilter, setMemberDepartmentFilter,

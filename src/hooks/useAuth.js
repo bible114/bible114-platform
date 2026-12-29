@@ -7,6 +7,7 @@ import {
     saveLastChurch,
 } from '../utils/churchDirectory';
 import { UNAFFILIATED_CHURCH_ID, UNAFFILIATED_CHURCH_NAME } from '../data/constants';
+import { openLinkedRecord } from '../utils/recordLink';
 import { isPlanIdAllowedForUser } from '../data/bible_options';
 import {
     KAKAO_RETURNING_KEY,
@@ -486,6 +487,18 @@ export const useAuth = ({
         setView('social_onboarding');
     };
 
+    // 새 카카오·구글 계정이 예전 기록에 연결돼 있으면 예전 계정으로 바꿔 연다. 아니면 null.
+    const openLinkedRecordAccount = async (loginTiming, deadline) => {
+        const linked = await awaitInteractiveAuthStep(openLinkedRecord(), deadline);
+        if (!linked?.user?.uid) return null;
+        const linkedDoc = await awaitInteractiveAuthStep(
+            db.collection('users').doc(linked.user.uid).get({ source: 'server' }),
+            deadline,
+        );
+        if (!linkedDoc.exists) throw new Error('LINKED_RECORD_MISSING');
+        return { opened: await openExistingSocialUser(linked.user, linkedDoc, loginTiming, deadline) };
+    };
+
     const finishSocialStart = async (
         cred,
         provider,
@@ -501,6 +514,9 @@ export const useAuth = ({
             deadline,
         );
         if (auth.currentUser?.uid !== firebaseUser.uid) throw new Error('SOCIAL_AUTH_CHANGED');
+        if (!doc.exists || doc.data()?.recordLinkedAway === true) {
+            if (await openLinkedRecordAccount(loginTiming, deadline)) return;
+        }
         if (doc.exists) {
             // Google 큰 버튼(T112b)과 동일하게 저장된 관리자 역할을 먼저 판정한다.
             // 연결된 카카오가 플랫폼/슈퍼관리자 uid로 커스텀 토큰을 받으면
@@ -595,6 +611,10 @@ export const useAuth = ({
                     deadline,
                 );
                 if (auth.currentUser?.uid !== cred.user.uid) throw new Error('SOCIAL_AUTH_CHANGED');
+                if (!existingDoc.exists || existingDoc.data()?.recordLinkedAway === true) {
+                    const linked = await openLinkedRecordAccount(loginTiming, deadline);
+                    if (linked) return linked.opened;
+                }
                 if (existingDoc.exists) {
                     // 첫 화면의 큰 Google 버튼으로 들어와도 저장된 관리자 역할을 먼저
                     // 판정한다. 이메일 추측 없이 인증 uid의 서버 원본 역할만 신뢰한다.

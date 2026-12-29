@@ -38,8 +38,8 @@ assert.match(login, /dismissSocialLoginTransition\('landing'\)/);
 assert.match(login, /SocialLoginTransitionModal/);
 assert.match(transitionModal, /카카오·구글로만 로그인해요/);
 assert.match(transitionModal, /기존 진도와 달란트를 그대로 연결하고, 소속 교회도 유지/);
-assert.match(transitionModal, /새 계정이 만들어져 예전 기록과 나뉠 수 있어요[\s\S]*교회 관리자에게 먼저 문의/);
-// 직접 연결 화면은 없어졌으므로(68fd6c1) 첫 화면·로그인 오류가 없는 버튼이나 지난 날짜를 안내하면 안 된다.
+assert.match(transitionModal, /예전 기록이 있어요[\s\S]*교회 관리자가 본인인지 확인하면/);
+// 비밀번호로 직접 연결하던 화면은 없어졌다(68fd6c1). 없는 버튼이나 지난 날짜를 안내하면 안 된다.
 for (const [name, source] of [['첫 화면', login], ['안내 창', transitionModal], ['로그인 오류', auth]]) {
     assert.doesNotMatch(source, /기존 (진도·달란트|기록) 이어보기|7월 31일|8월 1일/, `${name}의 옛 연결 안내`);
 }
@@ -68,14 +68,16 @@ const churchAdmin = read('src/components/ChurchAdminView.jsx');
 const churchAdminSettings = read('src/components/churchAdmin/SettingsTab.jsx');
 const readingGuide = read('src/components/modals/ReadingGuideModal.jsx');
 const migration = read('src/components/dashboard/PersonalAccountMigrationCard.jsx');
-assert.match(churchAdmin, /기존 성도님:[\s\S]*새로 가입하거나 교회를 다시 찾지 마세요/);
-assert.match(churchAdmin, /신규 성도만[\s\S]*처음 시작하기/);
+assert.match(churchAdmin, /기존 성도님:<\/b> 이제 카카오·구글로만 로그인해요/);
+assert.match(churchAdmin, /연결한 적 없는 기존 성도[\s\S]*예전 기록이 있어요[\s\S]*교회 관리자가 확인하면 연결/);
 assert.match(churchAdmin, /신규 성도의 교회 입장코드/);
-assert.match(churchAdmin, /7월 31일까지[\s\S]*8월 1일부터는 카카오·구글 로그인만/);
 assert.match(churchAdminSettings, /성도용 로그인·가입 안내문 인쇄/);
-assert.match(readingGuide, /휴대폰을 바꿨어요[\s\S]*카카오 또는 구글[\s\S]*기존 진도·달란트 이어보기/);
+assert.match(readingGuide, /예전 기록이 안 보여요[\s\S]*로그인·바로가기 → 예전 기록 연결[\s\S]*휴대폰을 바꿨어요[\s\S]*카카오 또는 구글/);
 assert.doesNotMatch(readingGuide, /로그인이 안 돼요|비밀번호를 잊었어요/);
-assert.match(migration, /카카오·구글[\s\S]*기존 진도·달란트 이어보기[\s\S]*소속 교회 없이 혼자 읽었어요/);
+for (const [name, source] of [
+    ['관리자 화면', churchAdmin], ['도움말', readingGuide], ['개인 계정 전환', migration], ['앱', app],
+    ['관리자 투어', read('src/components/ChurchAdminTutorial.jsx')],
+]) assert.doesNotMatch(source, /기존 진도·달란트 이어보기|7월 31일|8월 1일|처음 시작하기/, `${name}의 옛 연결 안내`);
 
 assert.match(auth, /legacyRecoveryOnly: true/);
 assert.doesNotMatch(auth.slice(auth.lastIndexOf('return {')), /handleLegacySocialRecovery/);
