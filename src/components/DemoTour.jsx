@@ -71,14 +71,6 @@ const DemoTour = ({ onClose, onComplete }) => {
 
     return (
         <div className="demo-tour-root fixed inset-0 z-[1100] overflow-y-auto bg-slate-50">
-            <button
-                type="button"
-                onClick={onClose}
-                className="fixed right-3 top-3 z-[105] flex min-h-11 items-center gap-1.5 rounded-full bg-slate-800 px-4 py-2 text-xs font-bold text-white shadow-lg"
-            >
-                ✕ 체험 종료
-            </button>
-
             <div className="bg-gradient-to-r from-amber-400 to-yellow-500 py-2 text-center text-xs font-bold text-white">
                 체험 화면 · 저장되지 않는 예시 데이터입니다
             </div>
