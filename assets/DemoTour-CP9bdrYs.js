@@ -1,4 +1,4 @@
-import{r as a,j as e}from"./vendor-react-DQCpd17N.js";import{D as h,M as u,T as p}from"./TutorialOverlay-BmS56n-t.js";import"./index-DDS_9mpe.js";import{B as g}from"./BibleReader-BwN6H_0x.js";import"./vendor-firebase-core-2mLKdCzX.js";import"./vendor-BURj0p3m.js";import"./vendor-firebase-auth-CIddKfXu.js";import"./vendor-firebase-firestore-CRbYWJok.js";import"./app-schedules-DPvgT2CV.js";const f={title:"성경통독 114 DAY 150",subtitle:"시편 22-24편 / 사도행전 7장",text:`# 시편 23편
+import{r as a,j as e}from"./vendor-react-DQCpd17N.js";import{D as h,M as u,T as p}from"./TutorialOverlay-BgqdH5J-.js";import"./index-CWPxtf4g.js";import{B as g}from"./BibleReader-CGcSCFrT.js";import"./vendor-firebase-core-2mLKdCzX.js";import"./vendor-BURj0p3m.js";import"./vendor-firebase-auth-CIddKfXu.js";import"./vendor-firebase-firestore-CRbYWJok.js";import"./app-schedules-DPvgT2CV.js";const f={title:"성경통독 114 DAY 150",subtitle:"시편 22-24편 / 사도행전 7장",text:`# 시편 23편
 
 [[VERSE:1]]여호와는 나의 목자시니 내게 부족함이 없으리로다
 
