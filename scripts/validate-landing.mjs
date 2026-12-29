@@ -48,9 +48,10 @@ assert.equal(first.isContinuing, false);
 
 const login = fs.readFileSync(new URL('../src/components/LoginView.jsx', import.meta.url), 'utf8');
 const sections = fs.readFileSync(new URL('../src/components/LandingSections.jsx', import.meta.url), 'utf8');
-for (const text of ['하루 분량씩,', '에 성경 한 번', '로그인 없이 오늘 본문 읽기', '교회나 모임을 이끄시나요?', '같이 펼칩니다']) {
+for (const text of ['하루 분량씩,', '에 성경 한 번', '로그인 없이 오늘 본문 읽기', '교회나 모임을 이끄시나요?', '공동체를 등록하면', '같이 펼칩니다']) {
     assert.ok(login.includes(text), `첫 화면 문구 누락: ${text}`);
 }
+assert.match(login, /\{renderEntryChoice\(\)\}\s*\{renderExistingMemberNotice\(\)\}\s*\{renderCommunityStart\(\)\}[\s\S]*<TodayReadingCard/, '공동체 등록 단추는 시작 단추 바로 아래, 오늘 본문 카드보다 위에 있어야 합니다.');
 assert.doesNotMatch(login, /오늘도 같은 페이지를 넘기고/, '전체 회원 수를 오늘 읽는 사람처럼 말하면 안 됩니다.');
 assert.match(sections, /import \{ eras, visit \} from '\.\.\/data\/guide114_meta\.json'/);
 assert.match(sections, /role="img"[\s\S]{0,40}aria-label=\{`분기마다 만나는 성경의 시대/);

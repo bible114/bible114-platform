@@ -769,7 +769,7 @@ const LoginView = ({
     const openCommunitySignup = () => { setActiveTab('adminSignup'); clearError(); };
 
     const renderEntryChoice = () => (
-        <div className={`space-y-3 rounded-xl transition-shadow duration-300 ${startHighlighted ? 'shadow-[0_0_0_4px_#f5efe4,0_0_0_8px_#b8702a]' : ''}`}>
+        <div className={`space-y-3 lg:space-y-[10px] rounded-xl transition-shadow duration-300 ${startHighlighted ? 'shadow-[0_0_0_4px_#f5efe4,0_0_0_8px_#b8702a]' : ''}`}>
             <button ref={kakaoStartRef} type="button" onClick={handleKakaoAccountStart} disabled={loading || kakaoLoading}
                 className="bg-[#FEE500] min-h-[58px] w-full rounded-xl px-5 text-[18px] font-bold text-[#191919] transition-transform active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50">
                 {kakaoLoading ? '카카오 계정 확인 중...' : (
@@ -806,12 +806,24 @@ const LoginView = ({
 
     // 기존 성도 안내
     const renderExistingMemberNotice = () => (
-        <div className="mt-5 flex flex-wrap items-center gap-x-3 text-[15px] text-ink/80">
+        <div className="mt-5 flex flex-wrap items-center gap-x-3 text-[15px] text-ink/80 lg:mt-[12px]">
             <p className="w-full leading-relaxed [word-break:keep-all]">쓰던 기록이 있다면 전에 연결한 <span className="whitespace-nowrap">카카오·구글</span> 버튼을 눌러 주세요.</p>
-            <button type="button" onClick={() => setShowExistingMemberNotice(true)} className="min-h-11 underline underline-offset-2">
+            <button type="button" onClick={() => setShowExistingMemberNotice(true)} className="min-h-11 underline underline-offset-2 lg:min-h-[44px]">
                 기존 성도이신가요? 안내 보기
             </button>
         </div>
+    );
+
+    // 교회·모임을 이끄는 분이 내려 보지 않아도 찾도록 시작 단추 바로 아래에 둔다(2026-12-29).
+    const renderCommunityStart = () => (
+        <button type="button" onClick={openCommunitySignup} disabled={loading}
+            className="mt-2 flex min-h-[72px] lg:mt-[6px] w-full items-center gap-4 rounded-xl bg-ink px-5 py-2.5 text-left text-white transition-transform active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50">
+            <span className="min-w-0 flex-1 break-keep leading-snug">
+                <span className="block text-[15px]">교회나 모임을 이끄시나요?</span>
+                <span className="block text-[18px] font-bold">우리 공동체 등록</span>
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>
     );
 
     // ── Render login card content ────────────────────────────────────────────
@@ -1189,18 +1201,19 @@ const LoginView = ({
 
     const renderLanding = () => (
         <main>
-            <section aria-labelledby="landing-title" className="mx-auto max-w-[1180px] px-5 pb-12 pt-8 lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-16 lg:px-10 lg:pb-20 lg:pt-10">
+            <section aria-labelledby="landing-title" className="mx-auto max-w-[1180px] px-5 pb-12 pt-8 lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-16 lg:px-10 lg:pb-20 lg:pt-[20px]">
                 <div className="lg:max-w-[500px]">
                     <h1 id="landing-title" className="font-serif text-[38px] font-semibold leading-[1.25] tracking-[-0.03em] lg:text-[60px]">
                         <span className="block whitespace-nowrap">하루 분량씩,</span>
                         <span className="block whitespace-nowrap"><span className="text-accent">1년</span>에 성경 한 번</span>
                     </h1>
-                    <p className="break-keep [text-wrap:pretty] mb-7 mt-4 text-[17px] leading-[1.7] text-ink/85 lg:text-[18px]">
+                    <p className="break-keep [text-wrap:pretty] mb-7 mt-4 lg:mb-[20px] lg:mt-[12px] text-[17px] leading-[1.7] text-ink/85 lg:text-[18px]">
                         날마다 읽을 본문을 보여 드리고, 소리로 읽어 드리고, 어디까지 읽었는지 기록해 드려요.
                     </p>
                     {renderLoginNotices()}
                     {renderEntryChoice()}
                     {renderExistingMemberNotice()}
+                    {renderCommunityStart()}
                 </div>
                 <div className="mt-8 lg:mt-0">
                     <TodayReadingCard onOpen={handleGuestLogin} disabled={loading} />
@@ -1238,9 +1251,9 @@ const LoginView = ({
             <section aria-labelledby="community-title" className="border-t border-hairline bg-cream-card">
                 <div className="mx-auto max-w-[1180px] px-5 py-14 lg:flex lg:items-center lg:justify-between lg:gap-16 lg:px-10 lg:py-20">
                     <div className="lg:max-w-[600px]">
-                        <h2 id="community-title" className="break-keep font-serif text-[26px] font-semibold leading-[1.35] lg:text-[34px]">교회나 모임을 이끄시나요?</h2>
+                        <h2 id="community-title" className="break-keep font-serif text-[26px] font-semibold leading-[1.35] lg:text-[34px]">공동체를 등록하면</h2>
                         <p className="break-keep [text-wrap:pretty] mt-3 text-[17px] leading-[1.7] text-ink/85 lg:text-[18px]">
-                            공동체를 등록하면 성도들이 교회를 찾아 가입하고 함께 읽을 수 있어요. 등록은 무료이고 5분쯤 걸려요.
+                            성도들이 교회를 찾아 가입하고 함께 읽을 수 있어요. 등록은 무료이고 5분쯤 걸려요.
                         </p>
                     </div>
                     <button type="button" onClick={openCommunitySignup} disabled={loading}
