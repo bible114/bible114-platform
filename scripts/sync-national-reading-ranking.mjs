@@ -4,6 +4,9 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import {
+  cleanMaskedName,
+  isMaskedName,
+  maskName,
   PUBLIC_NATIONAL_RANKING_LIMIT,
   PUBLIC_NATIONAL_RANKING_SCHEMA_VERSION,
   PUBLIC_NATIONAL_RANKING_STATUS,
@@ -159,21 +162,6 @@ const exactKeys = (value, keys) => (
   && !Array.isArray(value)
   && Object.keys(value).sort().join('\0') === [...keys].sort().join('\0')
 );
-const maskName = value => {
-  const characters = Array.from(String(value || '').trim().replace(/\s+/g, ''));
-  if (characters.length === 0) return '';
-  if (characters.length === 1) return '＊';
-  if (characters.length === 2) return `${characters[0]}＊`;
-  return `${characters[0]}＊${characters.at(-1)}`;
-};
-const isMaskedName = value => {
-  const characters = Array.from(String(value || ''));
-  return (
-    (characters.length === 1 && characters[0] === '＊')
-    || (characters.length === 2 && characters[1] === '＊')
-    || (characters.length === 3 && characters[1] === '＊')
-  );
-};
 const normalizeSungseoEntries = entries => {
   if (!Array.isArray(entries) || entries.length > EXTERNAL_SOURCE_LIMIT) {
     throw new Error('Sungseo ranking entries must be an array of at most 1,000 rows.');
@@ -183,7 +171,7 @@ const normalizeSungseoEntries = entries => {
       throw new Error(`Sungseo ranking row ${index + 1} has unexpected fields.`);
     }
     const sourceRow = safePositiveInteger(entry.sourceRow);
-    const maskedName = String(entry.maskedName || '');
+    const maskedName = cleanMaskedName(entry.maskedName);
     const readCount = safePositiveInteger(entry.readCount);
     const currentDay = safePositiveInteger(entry.currentDay);
     if (

@@ -13,7 +13,28 @@ const exactKeys = (value, keys) => (
     && Object.keys(value).sort().join('\0') === [...keys].sort().join('\0')
 );
 
-const isMaskedName = value => {
+// 이름 뒤에 붙은 읽음 표시(✓), 동명이인 숫자, 별표, 공백은 이름이 아니므로 뺀다.
+const withoutTrailingMarks = value => (
+    String(value || '').normalize('NFC').replace(/\s+/g, '').replace(/[^\p{L}\p{M}]+$/u, '')
+);
+
+export const maskName = value => {
+    if (!String(value || '').trim()) return '';
+    const characters = Array.from(withoutTrailingMarks(value));
+    if (characters.length <= 1) return '＊';
+    if (characters.length === 2) return `${characters[0]}＊`;
+    return `${characters[0]}＊${characters.at(-1)}`;
+};
+
+// 이미 가려져 들어온 이름은 원래 끝 글자를 알 수 없으므로 표시 문자만 떼어 '이＊'로 둔다.
+export const cleanMaskedName = value => {
+    const characters = Array.from(String(value || '').trim());
+    return characters.length === 3 && characters[1] === '＊' && !withoutTrailingMarks(characters[2])
+        ? `${characters[0]}＊`
+        : characters.join('');
+};
+
+export const isMaskedName = value => {
     const characters = Array.from(String(value || ''));
     return (
         (characters.length === 1 && characters[0] === '＊')
@@ -45,7 +66,7 @@ export const normalizePublicNationalRanking = value => {
         const readCount = safePositiveInteger(entry.readCount);
         const currentDay = safePositiveInteger(entry.currentDay);
         const churchName = typeof entry.churchName === 'string' ? entry.churchName.trim() : '';
-        const maskedName = typeof entry.maskedName === 'string' ? entry.maskedName.trim() : '';
+        const maskedName = typeof entry.maskedName === 'string' ? cleanMaskedName(entry.maskedName) : '';
         if (
             rank !== index + 1
             || !readCount
