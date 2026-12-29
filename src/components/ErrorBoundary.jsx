@@ -1,21 +1,33 @@
 import React from 'react';
+import { isChunkLoadError, reloadForChunkError } from '../utils/chunkReload';
 
 class ErrorBoundary extends React.Component {
     constructor(props) {
         super(props);
-        this.state = { hasError: false, error: null, errorInfo: null };
+        this.state = { hasError: false, error: null, errorInfo: null, updating: false };
     }
 
     static getDerivedStateFromError(error) {
-        return { hasError: true, error };
+        return { hasError: true, error, updating: isChunkLoadError(error) };
     }
 
     componentDidCatch(error, errorInfo) {
         console.error('앱 렌더 에러:', error, errorInfo);
         this.setState({ errorInfo });
+        if (!isChunkLoadError(error)) return;
+        reloadForChunkError(error)
+            .catch(() => false)
+            .then(reloading => { if (!reloading) this.setState({ updating: false }); });
     }
 
     render() {
+        if (this.state.updating) {
+            return (
+                <div role="status" className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+                    <p className="text-base font-bold text-slate-600">새 버전으로 바꾸고 있어요…</p>
+                </div>
+            );
+        }
         if (this.state.hasError) {
             return (
                 <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">

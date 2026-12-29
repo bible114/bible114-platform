@@ -9,6 +9,7 @@ import { calculateSubgroupStats, getWeeklyMVP, formatSubgroupRanking, formatProg
 import { getSubgroupDisplay } from './utils/dashboardUtils';
 import { generateMemosHTML, downloadCSV, downloadPeriodStatsCSV } from './utils/exportUtils';
 import { useUserAuth } from './hooks/useUserAuth';
+import { useMemoDraft } from './hooks/useMemoDraft';
 import { useBibleLogic } from './hooks/useBibleLogic';
 import { useAuth } from './hooks/useAuth';
 import Icon from './components/Icon';
@@ -252,13 +253,13 @@ const App = () => {
     const [selectedSubgroupDetail, setSelectedSubgroupDetail] = useState(null);
     const [calendarDate, setCalendarDate] = useState(new Date());
     const [dateSettingsDate, setDateSettingsDate] = useState(new Date());
-    const [currentMemo, setCurrentMemo] = useState('');
+    const [currentMemo, setCurrentMemo] = useMemoDraft(currentUser?.uid || null);
 
     const resetReaderSessionState = useCallback(() => {
         setCurrentMemo('');
         setMemos({});
         setViewingDay(null);
-    }, [setMemos, setViewingDay]);
+    }, [setCurrentMemo, setMemos, setViewingDay]);
 
     // --- 관리자 관련 상태 ---
     const [selectedPlanType, setSelectedPlanType] = useState(null); // 선택된 플랜 타입
