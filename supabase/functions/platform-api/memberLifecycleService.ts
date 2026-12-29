@@ -191,6 +191,11 @@ export const setMemberActiveState = async (
     if (!platformAdmin && !sameChurchAdmin) {
       throw new PlatformError("FORBIDDEN");
     }
+    if (memberDocument.data.recordLinkedAway === true) {
+      throw conflict(
+        "예전 기록에 연결되어 닫힌 계정이에요. 다시 쓰려면 기록 연결을 되돌려 주세요.",
+      );
+    }
     if (input.active && typeof memberDocument.data.churchId === "string") {
       const churchDocument = await dependencies.getDocument<RecordValue>(
         service.token,

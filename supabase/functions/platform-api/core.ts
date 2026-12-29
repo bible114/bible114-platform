@@ -47,7 +47,49 @@ export const ENSURE_UNAFFILIATED_CHURCH_ACTION =
 export const GET_COMMUNITY_PROGRESS_ACTION = "getCommunityProgress" as const;
 export const GET_READING_CALENDAR_ACTION = "getReadingCalendar" as const;
 
+export const REQUEST_RECORD_LINK_ACTION = "requestRecordLink" as const;
+export const GET_RECORD_LINK_STATUS_ACTION = "getRecordLinkStatus" as const;
+export const OPEN_LINKED_RECORD_ACTION = "openLinkedRecord" as const;
+export const LIST_RECORD_LINKS_ACTION = "listRecordLinks" as const;
+export const DECIDE_RECORD_LINK_ACTION = "decideRecordLink" as const;
+export const UNDO_RECORD_LINK_ACTION = "undoRecordLink" as const;
+
 export type PlatformApiRequest =
+  | {
+    action: typeof REQUEST_RECORD_LINK_ACTION;
+    requestId: string;
+    churchId: string;
+    name: string;
+    birthdate: string;
+  }
+  | {
+    action: typeof GET_RECORD_LINK_STATUS_ACTION;
+    requestId: string;
+  }
+  | {
+    action: typeof OPEN_LINKED_RECORD_ACTION;
+    requestId: string;
+  }
+  | {
+    action: typeof LIST_RECORD_LINKS_ACTION;
+    requestId: string;
+    churchId: string;
+  }
+  | {
+    action: typeof DECIDE_RECORD_LINK_ACTION;
+    requestId: string;
+    linkId: string;
+    revision: number;
+    decision: "approve" | "reject";
+    confirmed: boolean;
+  }
+  | {
+    action: typeof UNDO_RECORD_LINK_ACTION;
+    requestId: string;
+    linkId: string;
+    revision: number;
+    confirmed: boolean;
+  }
   | {
     action: typeof GET_COMMUNITY_PROGRESS_ACTION;
     requestId: string;
@@ -351,6 +393,86 @@ const strictText = (
     : null;
 };
 
+// 새 action은 정해진 필드만 받는다. 하나라도 더 있거나 형식이 다르면 거부한다.
+const parseRecordLinkRequest = (
+  body: Record<string, unknown>,
+): PlatformApiRequest | null => {
+  const requestId = body.requestId as string;
+  const only = (...keys: string[]) => {
+    const allowed = new Set(["action", "requestId", ...keys]);
+    if (Object.keys(body).some((key) => !allowed.has(key))) {
+      throw new PlatformApiRequestError("INVALID_PAYLOAD");
+    }
+  };
+  const invalid = () => new PlatformApiRequestError("INVALID_PAYLOAD");
+  const churchId = safeDocumentId(body.churchId);
+  const safeChurchId = churchId && churchId === body.churchId &&
+      churchId !== "." && churchId !== ".."
+    ? churchId
+    : null;
+  const linkId = typeof body.linkId === "string" &&
+      /^[0-9a-f]{64}$/.test(body.linkId)
+    ? body.linkId
+    : null;
+  const revision = Number.isSafeInteger(body.revision) &&
+      Number(body.revision) >= 1
+    ? Number(body.revision)
+    : null;
+  switch (body.action) {
+    case REQUEST_RECORD_LINK_ACTION: {
+      only("churchId", "name", "birthdate");
+      const name = strictText(body.name, { min: 1, max: 50 });
+      if (
+        !safeChurchId || !name || typeof body.birthdate !== "string" ||
+        !/^\d{8}$/.test(body.birthdate)
+      ) throw invalid();
+      return {
+        action: body.action,
+        requestId,
+        churchId: safeChurchId,
+        name,
+        birthdate: body.birthdate,
+      };
+    }
+    case GET_RECORD_LINK_STATUS_ACTION:
+    case OPEN_LINKED_RECORD_ACTION:
+      only();
+      return { action: body.action, requestId };
+    case LIST_RECORD_LINKS_ACTION:
+      only("churchId");
+      if (!safeChurchId) throw invalid();
+      return { action: body.action, requestId, churchId: safeChurchId };
+    case DECIDE_RECORD_LINK_ACTION:
+      only("linkId", "revision", "decision", "confirmed");
+      if (
+        !linkId || !revision || typeof body.confirmed !== "boolean" ||
+        (body.decision !== "approve" && body.decision !== "reject")
+      ) throw invalid();
+      return {
+        action: body.action,
+        requestId,
+        linkId,
+        revision,
+        decision: body.decision,
+        confirmed: body.confirmed,
+      };
+    case UNDO_RECORD_LINK_ACTION:
+      only("linkId", "revision", "confirmed");
+      if (!linkId || !revision || typeof body.confirmed !== "boolean") {
+        throw invalid();
+      }
+      return {
+        action: body.action,
+        requestId,
+        linkId,
+        revision,
+        confirmed: body.confirmed,
+      };
+    default:
+      return null;
+  }
+};
+
 const hasEntryCodeOrTicket = (entryCode: string, joinTicket: string) => {
   const entryCodeSupplied = entryCode.length > 0;
   const joinTicketSupplied = joinTicket.length > 0;
@@ -420,6 +542,10 @@ export const parsePlatformApiRequest = (body: unknown): PlatformApiRequest => {
   }
 
   if (action === PREFLIGHT_ACTION) return { action, requestId };
+  const recordLinkRequest = parseRecordLinkRequest(
+    body as Record<string, unknown>,
+  );
+  if (recordLinkRequest) return recordLinkRequest;
   if (action === GET_COMMUNITY_PROGRESS_ACTION) {
     const allowedKeys = new Set([
       "action",

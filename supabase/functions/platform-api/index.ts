@@ -121,6 +121,14 @@ import {
   getReadingCalendar,
 } from "./communityProgressService.ts";
 import { legacyCommunityProgressMember } from "./communityProgressCore.ts";
+import {
+  decideRecordLink,
+  getRecordLinkStatus,
+  listRecordLinks,
+  openLinkedRecord,
+  requestRecordLink,
+  undoRecordLink,
+} from "./recordLinkService.ts";
 
 // preview action은 계속 무쓰기 계산만 수행하고, 실제 읽기·퀴즈 변경은 아래의
 // 전용 서비스 transaction 모듈에만 위임한다.
@@ -689,6 +697,35 @@ Deno.serve(async (request) => {
     ]);
     const { uid } = verifiedUser;
 
+    // 예전 기록 연결. 가입 전에도 요청할 수 있어 users 문서 검사보다 먼저 처리한다.
+    // 권한과 일치 여부는 서비스가 transaction 안에서 다시 확인한다.
+    if (
+      parsed.action === "requestRecordLink" ||
+      parsed.action === "getRecordLinkStatus" ||
+      parsed.action === "openLinkedRecord" ||
+      parsed.action === "listRecordLinks" ||
+      parsed.action === "decideRecordLink" ||
+      parsed.action === "undoRecordLink"
+    ) {
+      const result = parsed.action === "requestRecordLink"
+        ? await requestRecordLink(service, verifiedUser, parsed)
+        : parsed.action === "getRecordLinkStatus"
+        ? await getRecordLinkStatus(service, verifiedUser)
+        : parsed.action === "openLinkedRecord"
+        ? await openLinkedRecord(service, verifiedUser)
+        : parsed.action === "listRecordLinks"
+        ? await listRecordLinks(service, verifiedUser, parsed)
+        : parsed.action === "decideRecordLink"
+        ? await decideRecordLink(service, verifiedUser, parsed)
+        : await undoRecordLink(service, verifiedUser, parsed);
+      return jsonResponse(origin, 200, {
+        ok: true,
+        action: parsed.action,
+        requestId: parsed.requestId,
+        result,
+      });
+    }
+
     if (parsed.action === "getCommunityProgress") {
       const result = await getCommunityProgress(
         service,
@@ -803,6 +840,12 @@ Deno.serve(async (request) => {
           ),
         ]);
 
+        if (existingUser?.data.recordLinkedAway === true) {
+          throw new PlatformError("CONFLICT", {
+            message:
+              "예전 기록에 연결된 계정이에요. 처음 화면에서 다시 로그인해 주세요.",
+          });
+        }
         const credential = parsed.churchId === "unaffiliated_v1"
           ? { entryCodeHash: "", ticketPath: null, consumeTicket: false }
           : await resolveJoinCredential(service, {
@@ -1042,6 +1085,12 @@ Deno.serve(async (request) => {
             { transaction },
           ),
         ]);
+        if (existingUser?.data.recordLinkedAway === true) {
+          throw new PlatformError("CONFLICT", {
+            message:
+              "예전 기록에 연결된 계정이에요. 처음 화면에서 다시 로그인해 주세요.",
+          });
+        }
         const tokenEmail = typeof verifiedUser.claims.email === "string"
           ? verifiedUser.claims.email
           : null;

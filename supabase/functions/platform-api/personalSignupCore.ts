@@ -15,6 +15,7 @@ export type PersonalSignupChurch = {
 export type PersonalSignupConsent = StoredSignupConsent;
 
 export type PersonalSignupUser = {
+  recordLinkedAway?: unknown;
   role?: unknown;
   accountType?: unknown;
   primaryOrgId?: unknown;

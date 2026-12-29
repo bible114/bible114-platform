@@ -37,6 +37,7 @@
     "validate:talent-shop-ux": "node scripts/validate-talent-shop-ux.mjs",
     "validate:annual-reading": "node scripts/validate-annual-reading.mjs",
     "validate:date-change": "node scripts/validate-date-change.mjs",
+    "test:record-link-emulator": "node scripts/test-record-link-emulator.mjs",
     "validate:chunk-reload": "node scripts/validate-chunk-reload.mjs",
     "validate:guest-plan": "node scripts/validate-guest-plan.mjs",
     "validate:plan-progress": "node scripts/validate-plan-progress.mjs",

@@ -274,6 +274,7 @@ export const listCollectionDocuments = async <
   options: {
     pageSize?: number;
     maxPages?: number;
+    transaction?: string;
     fetcher?: typeof fetch;
   } = {},
 ): Promise<FirestoreDocument<T>[]> => {
@@ -309,6 +310,9 @@ export const listCollectionDocuments = async <
     url.searchParams.set("pageSize", String(pageSize));
     url.searchParams.set("orderBy", "__name__");
     if (pageToken) url.searchParams.set("pageToken", pageToken);
+    if (options.transaction) {
+      url.searchParams.set("transaction", options.transaction);
+    }
     const response = await authenticatedFetch(
       url.toString(),
       token,
@@ -661,6 +665,15 @@ export const updateWrite = (
     : options.exists === undefined
     ? {}
     : { currentDocument: { exists: options.exists } }),
+});
+
+/** 읽어 온 필드를 형식까지 그대로 옮겨 쓴다. updateMask가 없으므로 문서 전체를 바꾼다. */
+export const copyWrite = (
+  projectId: string,
+  path: string,
+  fields: Record<string, FirestoreValue>,
+): FirestoreWrite => ({
+  update: { name: documentName(projectId, path), fields },
 });
 
 export const deleteWrite = (

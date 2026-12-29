@@ -157,3 +157,87 @@ export const getServiceAccessToken = async (
     throw new PlatformError("SERVICE_TOKEN_FAILED", { cause: error });
   }
 };
+
+const FIREBASE_CUSTOM_TOKEN_AUDIENCE =
+  "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit";
+
+/** 서버가 확인한 uid로만 로그인할 수 있는 1시간짜리 토큰. */
+export const createFirebaseCustomToken = async (
+  uid: string,
+  claims: Record<string, unknown>,
+  options: { serviceAccount?: FirebaseServiceAccount; now?: number } = {},
+): Promise<string> => {
+  const serviceAccount = options.serviceAccount ?? getServiceAccount();
+  const issuedAt = Math.floor((options.now ?? Date.now()) / 1000);
+  const key = await importPKCS8(serviceAccount.private_key, "RS256");
+  return await new SignJWT({ uid, claims })
+    .setProtectedHeader({ alg: "RS256", typ: "JWT" })
+    .setIssuer(serviceAccount.client_email)
+    .setSubject(serviceAccount.client_email)
+    .setAudience(FIREBASE_CUSTOM_TOKEN_AUDIENCE)
+    .setIssuedAt(issuedAt)
+    .setExpirationTime(issuedAt + 3600)
+    .sign(key);
+};
+
+const identityToolkit = async (
+  service: { token: string; projectId: string },
+  method: "lookup" | "update",
+  body: Record<string, unknown>,
+  fetcher: typeof fetch,
+) => {
+  const response = await fetcher(
+    `https://identitytoolkit.googleapis.com/v1/projects/${service.projectId}/accounts:${method}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${service.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    },
+  );
+  if (!response.ok) {
+    throw new PlatformError("SERVICE_TOKEN_FAILED", {
+      message: "로그인 계정을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      details: { status: response.status, method },
+    });
+  }
+  return await response.json() as Record<string, unknown>;
+};
+
+export const lookupAuthProviders = async (
+  service: { token: string; projectId: string },
+  uid: string,
+  fetcher: typeof fetch = fetch,
+): Promise<{ disabled: boolean; providers: string[] } | null> => {
+  const payload = await identityToolkit(
+    service,
+    "lookup",
+    { localId: [uid] },
+    fetcher,
+  );
+  const user = (payload.users as Array<Record<string, unknown>> | undefined)
+    ?.[0];
+  if (!user) return null;
+  return {
+    disabled: user.disabled === true,
+    providers:
+      (Array.isArray(user.providerUserInfo)
+        ? user.providerUserInfo as Array<Record<string, unknown>>
+        : []).map((info) => String(info.providerId || "")),
+  };
+};
+
+/** 이미 발급된 로그인을 끊는다. 발급된 ID 토큰은 최대 1시간 뒤 만료된다. */
+export const revokeAuthSessions = async (
+  service: { token: string; projectId: string },
+  uid: string,
+  now: Date,
+  fetcher: typeof fetch = fetch,
+): Promise<void> => {
+  await identityToolkit(service, "update", {
+    localId: uid,
+    validSince: String(Math.floor(now.getTime() / 1000)),
+  }, fetcher);
+};
