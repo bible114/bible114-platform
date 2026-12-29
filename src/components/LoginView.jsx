@@ -23,34 +23,13 @@ import {
 } from '../utils/socialLoginTransition';
 import IntroVideoCard from './IntroVideoCard';
 import NationalReadingRanking from './NationalReadingRanking';
+import { FourTimesSection, HowToReadSection, TodayReadingCard } from './LandingSections';
 import MobileSessionNotice from './MobileSessionNotice';
 import { normalizePublicNationalRankingSnapshot } from '../utils/publicNationalRanking';
 import { getAuthSessionValue } from '../utils/authSessionStorage';
 import { detectMobileSessionContext, isInAppBrowserContext } from '../utils/mobileSessionContext';
 
 const DemoTour = lazy(() => import('./DemoTour'));
-
-// ─── Daily verse data ─────────────────────────────────────────────────────────
-const DAILY_VERSES = [
-    { text: "내 발에 등이요 내 길에 빛이니이다", ref: "시편 119:105" },
-    { text: "여호와는 나의 목자시니 내게 부족함이 없으리로다", ref: "시편 23:1" },
-    { text: "오직 여호와를 앙망하는 자는 새 힘을 얻으리니", ref: "이사야 40:31" },
-    { text: "이 율법책을 네 입에서 떠나지 말게 하며 주야로 그것을 묵상하라", ref: "여호수아 1:8" },
-    { text: "사람이 떡으로만 살 것이 아니요 하나님의 입으로 나오는 모든 말씀으로 살 것이라", ref: "마태복음 4:4" },
-    { text: "모든 성경은 하나님의 감동으로 된 것으로 교훈과 책망과 바르게 함과 의로 교육하기에 유익하니", ref: "디모데후서 3:16" },
-    { text: "태초에 말씀이 계시니라 이 말씀이 하나님과 함께 계셨으니", ref: "요한복음 1:1" },
-    { text: "여호와의 말씀은 순결함이여 흙 도가니에 일곱 번 단련한 은 같도다", ref: "시편 12:6" },
-    { text: "주의 말씀의 맛이 내게 어찌 그리 단지요 내 입에 꿀보다 더 다니이다", ref: "시편 119:103" },
-    { text: "나는 포도나무요 너희는 가지라 그가 내 안에 내가 그 안에 거하면 사람이 열매를 많이 맺나니", ref: "요한복음 15:5" },
-    { text: "내가 주의 법을 어찌 그리 사랑하는지요 내가 그것을 종일 작은 소리로 읊조리나이다", ref: "시편 119:97" },
-    { text: "하나님의 말씀은 살아 있고 활력이 있어 좌우에 날선 어떤 검보다도 예리하여", ref: "히브리서 4:12" },
-];
-
-const todayVerse = () => {
-    const start = new Date(new Date().getFullYear(), 0, 0);
-    const dayOfYear = Math.floor((Date.now() - start) / 86400000);
-    return DAILY_VERSES[dayOfYear % DAILY_VERSES.length];
-};
 
 const MEMBER_LOGIN_RECHECK_MESSAGE = '이름·생년월일·비밀번호를 다시 확인해주세요. 계속 안 되면 비밀번호 찾기·문의를 눌러 도움을 받으세요.';
 
@@ -65,28 +44,6 @@ const isPendingKakaoLoginReturn = () => {
         return false;
     }
 };
-
-// ─── Mock live feed data ───────────────────────────────────────────────────────
-// ─── (PLATFORM mock 제거 — Firestore에서 실시간 로드) ─────────────────────────
-
-// ─── Sub-components ────────────────────────────────────────────────────────────
-
-const PulseIndicator = ({ color = '#b8702a', size = 7 }) => (
-    <span className="relative inline-flex" style={{ width: size * 3, height: size * 3 }}>
-        <span
-            className="absolute inset-0 rounded-full"
-            style={{
-                background: color,
-                animation: 'pulseRing 1.6s ease-out infinite',
-                opacity: 0.55,
-            }}
-        />
-        <span
-            className="relative rounded-full block m-auto"
-            style={{ width: size, height: size, background: color, marginTop: size }}
-        />
-    </span>
-);
 
 // ─── Input style helper ────────────────────────────────────────────────────────
 const inputCls = "w-full bg-cream border border-hairline rounded-lg px-3.5 py-3 text-sm text-ink placeholder-ink/40 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent/60 transition-all font-sans";
@@ -137,6 +94,7 @@ const LoginView = ({
     });
     const [statsLoading, setStatsLoading] = useState(true);
     const [nationalRanking, setNationalRanking] = useState([]);
+    const [showRanking, setShowRanking] = useState(false);
 
     useEffect(() => {
         if (!db) {
@@ -235,7 +193,6 @@ const LoginView = ({
     const [memberStep, setMemberStep] = useState('entry');
     const [directory, setDirectory] = useState([]);
 
-    const verse = todayVerse();
     const isRestrictedInAppBrowser = isInAppBrowserContext(detectMobileSessionContext());
     const [loginUrlCopied, setLoginUrlCopied] = useState(false);
     const [loginUrlCopyError, setLoginUrlCopyError] = useState('');
@@ -252,23 +209,33 @@ const LoginView = ({
     const activeTabRef = useRef(activeTab);
     const googleAdminSignupCancelRef = useRef(null);
     activeTabRef.current = activeTab;
-    const loginCardRef = useRef(null);
-    const loginCardMountedRef = useRef(false);
+    const cardTitleRef = useRef(null);
+    const viewMountedRef = useRef(false);
+    const kakaoStartRef = useRef(null);
+    const [startHighlighted, setStartHighlighted] = useState(false);
 
-    // 모바일은 히어로 아래에 카드가 있어 "공동체 등록" 등을 눌러도 화면이 안 움직인 것처럼 보인다.
-    // 첫 렌더를 제외한 탭 전환에서 카드로 스크롤한다 (데스크톱 2단 레이아웃은 카드가 항상 보임).
+    // 첫 화면과 등록·가입 화면은 서로 통째로 바뀌므로, 첫 렌더를 뺀 탭 전환에서 맨 위로 올린다.
     useEffect(() => {
-        if (!loginCardMountedRef.current) { loginCardMountedRef.current = true; return; }
-        if (window.matchMedia('(min-width: 768px)').matches) return;
-        // smooth 스크롤은 탭 전환 직후 레이아웃 재계산에 끊길 수 있어 위치 계산 후 즉시 이동한다.
+        if (!viewMountedRef.current) { viewMountedRef.current = true; return; }
+        // smooth 스크롤은 탭 전환 직후 레이아웃 재계산에 끊길 수 있어 즉시 이동한다.
         const timerId = window.setTimeout(() => {
-            const card = loginCardRef.current;
-            if (!card) return;
-            const top = Math.max(0, card.getBoundingClientRect().top + window.scrollY - 12);
-            window.scrollTo({ top, behavior: 'auto' });
+            window.scrollTo({ top: 0, behavior: 'auto' });
+            cardTitleRef.current?.focus({ preventScroll: true });
         }, 80);
         return () => window.clearTimeout(timerId);
     }, [activeTab]);
+
+    useEffect(() => {
+        if (!startHighlighted) return undefined;
+        const timerId = window.setTimeout(() => setStartHighlighted(false), 1800);
+        return () => window.clearTimeout(timerId);
+    }, [startHighlighted]);
+
+    const goToStartButtons = () => {
+        kakaoStartRef.current?.scrollIntoView({ block: 'center', behavior: 'auto' });
+        kakaoStartRef.current?.focus({ preventScroll: true });
+        setStartHighlighted(true);
+    };
 
     useEffect(() => {
         const nextTab = initialTab || 'member';
@@ -798,12 +765,13 @@ const LoginView = ({
         </div>
     );
 
+    const isGuestEntering = loading && !kakaoLoading && !googlePersonalLoading && !googleAdminSignupLoading;
     const openCommunitySignup = () => { setActiveTab('adminSignup'); clearError(); };
 
     const renderEntryChoice = () => (
-        <div className="space-y-4">
-            <button type="button" onClick={handleKakaoAccountStart} disabled={loading || kakaoLoading}
-                className="w-full rounded-2xl bg-[#FEE500] px-5 py-4 text-base font-black text-[#191919] shadow-sm transition-transform active:scale-[0.99] disabled:opacity-50">
+        <div className={`space-y-3 rounded-xl transition-shadow duration-300 ${startHighlighted ? 'shadow-[0_0_0_4px_#f5efe4,0_0_0_8px_#b8702a]' : ''}`}>
+            <button ref={kakaoStartRef} type="button" onClick={handleKakaoAccountStart} disabled={loading || kakaoLoading}
+                className="bg-[#FEE500] min-h-[58px] w-full rounded-xl px-5 text-[18px] font-bold text-[#191919] transition-transform active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50">
                 {kakaoLoading ? '카카오 계정 확인 중...' : (
                     <span className="flex items-center justify-center gap-2.5">
                         <svg viewBox="0 0 24 24" className="h-5 w-5 fill-[#191919]" aria-hidden="true">
@@ -814,7 +782,7 @@ const LoginView = ({
                 )}
             </button>
             <button type="button" onClick={handleGoogleAccountStart} disabled={loading || googlePersonalLoading || isRestrictedInAppBrowser}
-                className="w-full rounded-2xl bg-slate-100 px-5 py-4 text-base font-black text-[#191919] shadow-sm transition-transform active:scale-[0.99] disabled:opacity-40"
+                className="border border-ink/20 bg-white min-h-[58px] w-full rounded-xl px-5 text-[18px] font-bold text-[#191919] transition-transform active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50"
                 title={isRestrictedInAppBrowser ? 'Google 로그인은 다른 브라우저에서 이용해주세요' : '구글로 시작'}>
                 {googlePersonalLoading ? '구글 계정 확인 중...' : (
                     <span className="flex items-center justify-center gap-2.5">
@@ -828,41 +796,26 @@ const LoginView = ({
                     </span>
                 )}
             </button>
-            <div className="border-t border-hairline pt-4">
-                <button type="button" onClick={openCommunitySignup} disabled={loading}
-                    className="flex w-full items-center gap-4 rounded-2xl bg-ink px-5 py-4 text-left text-cream shadow-sm transition-transform active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50">
-                    <svg viewBox="0 0 40 36" className="h-9 w-10 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <circle cx="8" cy="8.5" r="3.2" /><circle cx="20" cy="5.5" r="3.7" /><circle cx="32" cy="8.5" r="3.2" />
-                        <path d="M20 18.5C15.5 15 9.5 14.5 3 15.5V31c6.5-1 12.5-.5 17 3 4.5-3.5 10.5-4 17-3V15.5c-6.5-1-12.5-.5-17 3zM20 18.5V34" />
-                    </svg>
-                    <span className="min-w-0">
-                        <span className="block text-[18px] font-black leading-snug">우리 공동체 등록</span>
-                        <span className="mt-0.5 block break-keep text-[14px] leading-snug text-cream/85">교회·구역·부서를 이끄는 분</span>
-                    </span>
-                </button>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] text-ink/75">
-            <p className="w-full text-center text-[13px] leading-relaxed text-ink/75 [text-wrap:balance] [word-break:keep-all]">기존 기록이 있다면 <span className="whitespace-nowrap">카카오·구글로</span> 새로 시작해 주세요.</p>
-            <button type="button" onClick={() => setShowExistingMemberNotice(true)} className="min-h-11 px-1 underline underline-offset-2">
+            <button type="button" onClick={handleGuestLogin} disabled={loading}
+                className="min-h-[58px] w-full rounded-xl px-5 text-[18px] font-bold text-ink transition-transform active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50 border border-ink/60 bg-transparent">
+                {isGuestEntering ? '들어가는 중...' : '로그인 없이 오늘 본문 읽기'}
+            </button>
+            {errorMsg && <p role="alert" className="break-keep rounded-lg bg-red-50 px-4 py-3 text-[16px] leading-relaxed text-red-700">{errorMsg}</p>}
+        </div>
+    );
+
+    // 기존 성도 안내: 문구와 단추는 따로 고치고 있으므로 이 블록만 바꾸면 되게 떼어 둔다.
+    const renderExistingMemberNotice = () => (
+        <div className="mt-5 flex flex-wrap items-center gap-x-3 text-[15px] text-ink/80">
+            <p className="w-full leading-relaxed [word-break:keep-all]">기존 기록이 있다면 <span className="whitespace-nowrap">카카오·구글로</span> 새로 시작해 주세요.</p>
+            <button type="button" onClick={() => setShowExistingMemberNotice(true)} className="min-h-11 underline underline-offset-2">
                 기존 성도이신가요? 안내 보기
             </button>
-            <span className="h-0 basis-full" aria-hidden="true" />
-            <button type="button" onClick={() => setShowDemoTour(true)} className="min-h-11 px-1 underline underline-offset-2">
-                🧭 앱 화면 먼저 둘러보기
-            </button>
-            <button type="button" onClick={handleGuestLogin} disabled={loading} className="min-h-11 px-1 underline underline-offset-2">로그인 없이 둘러보기</button>
-            </div>
-            {errorMsg && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-center text-xs text-red-500">{errorMsg}</p>}
         </div>
     );
 
     // ── Render login card content ────────────────────────────────────────────
     const renderCard = () => {
-        // ── Member Entry Choice (첫 화면) ──
-        if (activeTab === 'member' && memberStep === 'entry') {
-            return renderEntryChoice();
-        }
-
         if (activeTab === 'personalSignup') return (
             <div className="space-y-3.5">
                 <button type="button" onClick={() => { setActiveTab('member'); setMemberStep('entry'); setPersonalMethod('choice'); clearError(); }} className="text-[12px] text-ink/50 hover:text-ink">← 처음 화면으로</button>
@@ -1194,174 +1147,165 @@ const LoginView = ({
         return null;
     };
 
-    const isSignupTab = activeTab === 'memberSignup' || activeTab === 'adminSignup' || activeTab === 'personalSignup';
     const isEntryStep = activeTab === 'member' && memberStep === 'entry';
     const cardTitle = {
-        member: isEntryStep ? '성경통독을 시작해요' : '기존 회원 로그인',
+        member: '기존 회원 로그인',
         admin: '공동체 관리자 로그인',
         memberSignup: '성도 회원가입',
         adminSignup: '공동체 등록',
         personalSignup: '개인 계정 시작',
     }[activeTab] || '로그인';
 
-    // ── DESKTOP Layout (md+) / MOBILE Layout ──────────────────────────────────
-    return (
-        <div
-            className="min-h-screen bg-cream relative lg:grid lg:grid-cols-[1.15fr_1fr]"
-            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 72px)' }}
-        >
-            {/* paper warmth gradient overlay */}
-            <div className="absolute inset-0 pointer-events-none opacity-55"
-                style={{
-                    backgroundImage:
-                        'radial-gradient(circle at 18% 12%, rgba(184,112,42,0.06), transparent 42%),' +
-                        'radial-gradient(circle at 82% 88%, rgba(43,58,42,0.05), transparent 40%)',
-                }}
-            />
-
-            {/* ═══ TOP NAV (desktop only) ══════════════════════════════════════ */}
-            <div className="hidden lg:flex absolute top-0 left-0 right-0 h-16 items-center justify-between px-14 z-10">
-                {/* Logo */}
-                <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-[7px] bg-ink text-cream flex items-center justify-center font-serif font-bold text-[14px] tracking-wide">
-                        114
-                    </div>
-                    <span className="font-serif text-[17px] font-semibold text-ink tracking-tight">성경통독 114</span>
-                </div>
-                {/* Nav links */}
-                <nav className="flex gap-7 text-[13px] text-ink/55">
-                    <span className="text-ink border-b border-b-accent pb-0.5 cursor-default">소개</span>
-                    <button type="button" onClick={() => setShowReadingGuide(true)} className="hover:text-ink transition-colors cursor-pointer">읽는 방법</button>
-                </nav>
-                {/* CTA */}
-                <button
-                    onClick={openCommunitySignup}
-                    className="min-h-10 text-[15px] font-bold text-ink border border-ink/40 hover:bg-ink hover:text-cream transition-colors px-5 rounded-full cursor-pointer">
-                    공동체 등록
-                </button>
+    const renderLoginNotices = () => (
+        <>
+            <div className="[&_button]:!min-h-11 [&_p]:!text-[15px] [&_button]:!text-[15px]">
+                <MobileSessionNotice className="mb-5" showStandalone />
             </div>
-
-            {/* ═══ LEFT — Editorial Hero (desktop) / Hero strip (mobile) ═══════ */}
-            <div className="relative z-[1] flex flex-col pt-6 pb-5 px-6 lg:pt-[100px] lg:pb-10 lg:px-14">
-
-                {/* Mobile logo bar */}
-                <div className="flex items-center justify-between mb-4 lg:hidden">
-                    <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-[6px] bg-ink text-cream flex items-center justify-center font-serif font-bold text-[13px]">114</div>
-                        <span className="font-serif text-base font-semibold text-ink">성경통독 114</span>
+            {(isRestrictedInAppBrowser || showGooglePopupHelp) && (
+                <div role="note" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[15px] leading-relaxed text-amber-900">
+                    <p className="break-keep font-bold">{showGooglePopupHelp ? '팝업이 막혔어요. 아래 버튼으로 외부 브라우저에서 열어 주세요.' : '앱 안 브라우저에서는 로그인이 제한될 수 있어요. 외부 브라우저로 열어 주세요.'}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                        <button type="button" onClick={openLoginInBrowser} className="min-h-11 rounded-lg bg-amber-900 px-3 font-semibold text-white">외부 브라우저로 열기</button>
+                        <button type="button" onClick={copyLoginUrl} className="min-h-11 rounded-lg border border-amber-300 bg-white px-3 font-semibold">{loginUrlCopied ? '주소를 복사했어요' : '주소 복사'}</button>
                     </div>
-                    <button type="button" onClick={openCommunitySignup}
-                        className="min-h-11 rounded-full border border-ink/40 px-4 text-[14px] font-bold text-ink">
-                        공동체 등록
+                    {loginUrlCopyError && <p className="mt-2">{loginUrlCopyError}</p>}
+                    <p className="mt-2 break-keep">열리지 않으면 복사한 주소를 크롬·사파리 등에서 붙여 넣어 주세요.</p>
+                </div>
+            )}
+        </>
+    );
+
+    const platformStats = [
+        { num: statsLoading ? '…' : stats.total_churches.toString(), label: '함께하는 교회' },
+        { num: statsLoading ? '…' : stats.total_readers.toLocaleString(), label: '참여 성도' },
+        { num: statsLoading ? '…' : stats.finished_total.toLocaleString(), label: '누적 완독' },
+        ...(statsLoading || stats.chapters_read_today > 0
+            ? [{ num: statsLoading ? '…' : stats.chapters_read_today.toLocaleString(), label: '오늘 읽은 성도' }]
+            : []),
+    ];
+
+    const plainLinkCls = 'inline-flex min-h-11 min-w-[44px] items-center hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+    const textLinkCls = `${plainLinkCls} underline underline-offset-4`;
+
+    const renderLanding = () => (
+        <main>
+            <section aria-labelledby="landing-title" className="mx-auto max-w-[1180px] px-5 pb-12 pt-8 lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-16 lg:px-10 lg:pb-20 lg:pt-10">
+                <div className="lg:max-w-[500px]">
+                    <h1 id="landing-title" className="font-serif text-[38px] font-semibold leading-[1.25] tracking-[-0.03em] lg:text-[60px]">
+                        <span className="block whitespace-nowrap">하루 분량씩,</span>
+                        <span className="block whitespace-nowrap"><span className="text-accent">1년</span>에 성경 한 번</span>
+                    </h1>
+                    <p className="break-keep [text-wrap:pretty] mb-7 mt-4 text-[17px] leading-[1.7] text-ink/85 lg:text-[18px]">
+                        날마다 읽을 본문을 보여 드리고, 소리로 읽어 드리고, 어디까지 읽었는지 기록해 드려요.
+                    </p>
+                    {renderLoginNotices()}
+                    {renderEntryChoice()}
+                    {renderExistingMemberNotice()}
+                </div>
+                <div className="mt-8 lg:mt-0">
+                    <TodayReadingCard onOpen={handleGuestLogin} disabled={loading} />
+                </div>
+            </section>
+
+            <div className="border-t border-hairline"><HowToReadSection /></div>
+            <FourTimesSection />
+
+            <section aria-labelledby="together-title" className="mx-auto max-w-[1180px] px-5 py-14 lg:px-10 lg:py-24">
+                <h2 id="together-title" className="break-keep font-serif text-[28px] font-semibold leading-[1.35] lg:text-[40px]">
+                    혼자가 아니라, <span className="whitespace-nowrap">같이 펼칩니다</span>
+                </h2>
+                <dl data-testid="platform-stats" className={`mt-7 grid gap-y-6 border-y border-hairline py-6 lg:mt-10 lg:py-9 ${platformStats.length === 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-3'}`}>
+                    {platformStats.map(stat => (
+                        <div key={stat.label} className="flex flex-col-reverse justify-end">
+                            <dt className="mt-1 text-[15px] leading-tight text-ink/80 lg:text-[17px]">{stat.label}</dt>
+                            <dd className="font-serif text-[30px] font-semibold leading-tight tabular-nums lg:text-[46px]">{stat.num}</dd>
+                        </div>
+                    ))}
+                </dl>
+                <div className="mt-4 flex flex-wrap gap-x-7 text-[17px] font-semibold">
+                    <IntroVideoCard />
+                    {nationalRanking.length > 0 && (
+                        <button type="button" onClick={() => setShowRanking(value => !value)} aria-expanded={showRanking} aria-controls="national-ranking-panel" className={textLinkCls}>
+                            {showRanking ? '통독 순위 닫기' : '통독 순위 보기'}
+                        </button>
+                    )}
+                </div>
+                <div id="national-ranking-panel" hidden={!showRanking} className="mt-5">
+                    {showRanking && <NationalReadingRanking entries={nationalRanking} />}
+                </div>
+            </section>
+
+            <section aria-labelledby="community-title" className="border-t border-hairline bg-cream-card">
+                <div className="mx-auto max-w-[1180px] px-5 py-14 lg:flex lg:items-center lg:justify-between lg:gap-16 lg:px-10 lg:py-20">
+                    <div className="lg:max-w-[600px]">
+                        <h2 id="community-title" className="break-keep font-serif text-[26px] font-semibold leading-[1.35] lg:text-[34px]">교회나 모임을 이끄시나요?</h2>
+                        <p className="break-keep [text-wrap:pretty] mt-3 text-[17px] leading-[1.7] text-ink/85 lg:text-[18px]">
+                            공동체를 등록하면 성도들이 교회를 찾아 가입하고 함께 읽을 수 있어요. 등록은 무료이고 5분쯤 걸려요.
+                        </p>
+                    </div>
+                    <button type="button" onClick={openCommunitySignup} disabled={loading}
+                        className="mt-6 min-h-[58px] w-full shrink-0 rounded-xl bg-ink px-8 text-cream transition-transform active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50 lg:mt-0 lg:w-auto">
+                        <span className="text-[18px] font-bold">우리 공동체 등록</span>
                     </button>
                 </div>
+            </section>
+        </main>
+    );
 
-                {/* H1 Headline */}
-                <h1 className="font-serif font-semibold text-3xl lg:text-[56px] leading-[1.16] tracking-tight mb-3 lg:mb-4 whitespace-pre-line">
-                    {"혼자가 아니라,\n"}
-                    <span>
-                        <span className="text-accent">같이</span> 펼칩니다.
-                    </span>
-                </h1>
-
-                {/* Subhead */}
-                <p className="text-[14px] lg:text-[15px] leading-[1.65] text-ink/78 max-w-md mb-4 lg:mb-5">
-                    <span className="lg:hidden">오늘의 말씀을 함께 읽고 통독의 길을 걸어요.</span>
-                    <span className="hidden lg:inline">
-                        전국 <b className="text-ink">{stats.total_churches > 0 ? `${stats.total_churches}개 교회` : '여러 교회'}</b>,{' '}
-                        <b className="text-ink">{stats.total_readers > 0 ? `${stats.total_readers.toLocaleString()}명` : '많은 성도들'}</b>이
-                        오늘도 같은 페이지를 넘기고 있습니다. 함께 걷는 통독의 길, 같이 걸어요.
-                    </span>
-                </p>
-
-                {/* Stat strip */}
-                <div data-testid="platform-stats" className="grid grid-cols-4 border-t border-b border-hairline py-4 mb-5">
-                    {[
-                        { num: statsLoading ? '…' : stats.total_churches.toString(), label: '함께하는 교회' },
-                        { num: statsLoading ? '…' : stats.total_readers.toLocaleString(), label: '참여 성도' },
-                        { num: statsLoading ? '…' : stats.finished_total.toLocaleString(), label: '누적 완독' },
-                        ...(statsLoading || stats.chapters_read_today > 0
-                            ? [{ num: statsLoading ? '…' : stats.chapters_read_today.toLocaleString(), label: '오늘 읽은 성도' }]
-                            : []),
-                    ].map((s, i) => (
-                        <div key={i} className={`${i > 0 ? 'border-l border-hairline pl-3 lg:pl-4' : ''} pr-3 lg:pr-4`}>
-                            <div className="font-serif text-[20px] lg:text-[26px] font-semibold tracking-tight tabular-nums leading-tight">{s.num}</div>
-                            <div className="text-[10px] lg:text-[11px] text-ink/70 mt-1 leading-tight">{s.label}</div>
-                        </div>
-                    ))}
-                </div>
-
-                <IntroVideoCard />
-                <div className="hidden lg:block">
-                    <NationalReadingRanking entries={nationalRanking} />
-                </div>
-
-                {/* Today's passage card */}
-                <div className="hidden lg:block bg-cream-card border border-hairline rounded-sm px-5 py-4 max-w-lg relative mb-5">
-                    <div className="absolute top-[-1px] left-[22px] w-9 h-3 bg-accent rounded-b-sm" />
-                    <p className="font-serif text-[14px] lg:text-[16px] leading-[1.65] text-ink/85 italic font-medium mb-2">
-                        "{verse.text}"
-                    </p>
-                    <div className="font-serif text-[12px] lg:text-[13px] text-ink/70 text-right">— {verse.ref}</div>
-                </div>
-
-                <nav aria-label="서비스 정책" className="mt-4 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-ink/75">
-                    {['terms', 'privacy', 'community'].map(policyId => (
-                        <button
-                            key={policyId}
-                            type="button"
-                            onClick={() => setOpenPublicPolicyId(policyId)}
-                            className="inline-flex min-h-11 items-center px-1 underline underline-offset-3 hover:text-ink/80"
-                        >
-                            {SERVICE_POLICIES[policyId].shortLabel}
-                        </button>
-                    ))}
-                </nav>
-
+    // 등록·가입 등 나머지 화면은 기존 카드 그대로 가운데 한 장으로 보여준다.
+    const renderFormCard = () => (
+        <main className="px-5 pb-14 pt-4 lg:pt-8">
+            <div className="mx-auto w-full max-w-lg rounded-lg border border-hairline bg-[#fbf7ee] p-6 shadow-[0_30px_60px_-30px_rgba(43,58,42,0.28)] lg:p-9">
+                <h1 ref={cardTitleRef} tabIndex={-1} className="mb-5 font-serif text-[26px] font-semibold tracking-tight text-ink outline-none">{cardTitle}</h1>
+                {renderLoginNotices()}
+                {renderCard()}
             </div>
+        </main>
+    );
 
-            {/* ═══ RIGHT — Login Card ══════════════════════════════════════════ */}
-            <div className="relative z-[1] flex flex-col items-center px-6 pb-10 lg:pt-[100px] lg:pb-10 lg:pl-7 lg:pr-14 lg:justify-center">
-                <div
-                    ref={loginCardRef}
-                    className="mx-auto w-full max-w-sm lg:max-w-none bg-[#fbf7ee] border border-hairline rounded-lg p-7 lg:p-9"
-                    style={{ boxShadow: '0 1px 0 rgba(255,255,255,0.6) inset, 0 30px 60px -30px rgba(43,58,42,0.28)', scrollMarginTop: '12px' }}
-                >
-                    {/* Card header */}
-                    <div className="mb-5">
-                        <h2 className="font-serif text-[26px] font-semibold text-ink tracking-tight">{cardTitle}</h2>
-                    </div>
+    return (
+        <div
+            className="min-h-screen bg-cream font-sans text-ink"
+            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)' }}
+        >
+            <header className="mx-auto flex max-w-[1180px] items-center justify-between px-5 pt-3 lg:px-10 lg:pt-5">
+                <div className="flex min-h-11 items-center gap-2.5">
+                    <div aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-ink font-serif text-[15px] font-bold text-cream">114</div>
+                    <span className="whitespace-nowrap font-serif text-[19px] font-semibold tracking-tight">성경통독 114</span>
+                </div>
+                {isEntryStep && (
+                    <nav aria-label="바로가기" className="flex items-center gap-7 text-[17px] font-semibold">
+                        <span className="hidden lg:contents">
+                            <button type="button" onClick={() => setShowReadingGuide(true)} className={plainLinkCls}>읽는 방법</button>
+                            <button type="button" onClick={openCommunitySignup} className={plainLinkCls}>교회 등록</button>
+                        </span>
+                        <button type="button" onClick={goToStartButtons} className={textLinkCls}>로그인</button>
+                    </nav>
+                )}
+            </header>
 
-                    <MobileSessionNotice className="mb-5" showStandalone />
-                    {(isRestrictedInAppBrowser || showGooglePopupHelp) && (
-                        <div role="note" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-[12px] leading-relaxed text-amber-900">
-                            <p className="font-bold">{showGooglePopupHelp ? '팝업이 막혔어요. 아래 버튼으로 외부 브라우저에서 열어 주세요.' : '앱 안 브라우저에서는 로그인이 제한될 수 있어요. 외부 브라우저로 열어 주세요.'}</p>
-                            <div className="mt-2 flex flex-wrap gap-2">
-                                <button type="button" onClick={openLoginInBrowser} className="min-h-10 rounded-lg bg-amber-900 px-3 font-semibold text-white">외부 브라우저로 열기</button>
-                                <button type="button" onClick={copyLoginUrl} className="min-h-10 rounded-lg border border-amber-300 bg-white px-3 font-semibold">{loginUrlCopied ? '주소를 복사했어요' : '주소 복사'}</button>
-                            </div>
-                            {loginUrlCopyError && <p className="mt-1 text-[11px]">{loginUrlCopyError}</p>}
-                            <p className="mt-1 text-[11px]">열리지 않으면 복사한 주소를 크롬·사파리 등에서 붙여 넣어 주세요.</p>
-                        </div>
-                    )}
+            {isEntryStep ? renderLanding() : renderFormCard()}
 
-                    {/* Form content */}
-                    {renderCard()}
-                    <nav aria-label="로그인 도움" className="mt-5 border-t border-hairline pt-4 lg:hidden">
-                        <button
-                            type="button"
-                            onClick={() => setShowReadingGuide(true)}
-                            className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"
-                        >
-                            도움말
-                        </button>
+            <footer className="border-t border-hairline">
+                <div className="mx-auto flex max-w-[1180px] flex-col gap-x-10 px-5 py-6 text-[15px] text-ink/80 lg:flex-row lg:justify-between lg:px-10 lg:py-8">
+                    <nav aria-label="로그인 도움" className="flex flex-wrap gap-x-6">
+                        <button type="button" onClick={() => setShowReadingGuide(true)} className={`min-h-11 ${textLinkCls}`}>도움말</button>
+                        <button type="button" onClick={() => setShowDemoTour(true)} className={textLinkCls}>앱 화면 둘러보기</button>
+                    </nav>
+                    <nav aria-label="서비스 정책" className="flex flex-wrap gap-x-6">
+                        {['terms', 'privacy', 'community'].map(policyId => (
+                            <button
+                                key={policyId}
+                                type="button"
+                                onClick={() => setOpenPublicPolicyId(policyId)}
+                                className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink"
+                            >
+                                {SERVICE_POLICIES[policyId].shortLabel}
+                            </button>
+                        ))}
                     </nav>
                 </div>
-                <div className="mt-5 w-full lg:hidden">
-                    <NationalReadingRanking entries={nationalRanking} />
-                </div>
-
-            </div>
+            </footer>
 
             <SocialLoginTransitionModal
                 show={showExistingMemberNotice}

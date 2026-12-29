@@ -25,7 +25,7 @@ assert.deepEqual(stepIds, [
 ]);
 
 assert.doesNotMatch(overlay, /tut-score|점수\s*&\s*레벨|최대 \+5점/);
-assert.match(login, /setShowDemoTour\(true\)[\s\S]{0,200}앱 화면 먼저 둘러보기/);
+assert.match(login, /setShowDemoTour\(true\)[\s\S]{0,200}앱 화면 둘러보기/);
 
 const demoRenderedSources = [demo, header, bible, memo].join('\n');
 for (const id of stepIds) {

@@ -114,9 +114,10 @@ for (const loginHelpText of [
 assert.match(loginView, /aria-label="로그인 도움"[\s\S]*setShowReadingGuide\(true\)[\s\S]*min-h-11[\s\S]*도움말/);
 assert.doesNotMatch(loginView, /로그인·기록 문의|setShowAdminContact|AdminContactModal/);
 assert.match(loginView, /onClick=\{\(\) => setShowReadingGuide\(true\)\}[^>]*>읽는 방법<\/button>/);
-assert.match(loginView, /aria-label="로그인 도움" className="[^"]*lg:hidden"[\s\S]{0,420}도움말/);
-assert.match(loginView, /data-testid="platform-stats" className="grid grid-cols-4/);
-assert.match(loginView, /hidden lg:block bg-cream-card/);
+// 도움말은 바닥글로 옮겨 휴대폰·컴퓨터 모두에서 보인다(2026-12-29 첫 화면 새로 짜기).
+assert.match(loginView, /aria-label="로그인 도움" className="(?![^"]*hidden)[^"]*"[\s\S]{0,420}도움말/);
+assert.match(loginView, /data-testid="platform-stats" className=\{`[^`]*\$\{platformStats\.length === 4 \? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-3'\}/);
+assert.match(loginView, /<TodayReadingCard onOpen=\{handleGuestLogin\}/);
 assert.doesNotMatch(loginView, /5초만에 빠른 시작|기존 성도 안내 다시 보기/);
 assert.match(loginView, /type=\{showMemberEntryCode \? 'text' : 'password'\}/);
 assert.match(loginView, /aria-label=\{showMemberEntryCode \? '교회 입장코드 숨기기' : '교회 입장코드 보기'\}/);
