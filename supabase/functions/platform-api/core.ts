@@ -53,8 +53,22 @@ export const OPEN_LINKED_RECORD_ACTION = "openLinkedRecord" as const;
 export const LIST_RECORD_LINKS_ACTION = "listRecordLinks" as const;
 export const DECIDE_RECORD_LINK_ACTION = "decideRecordLink" as const;
 export const UNDO_RECORD_LINK_ACTION = "undoRecordLink" as const;
+export const SET_CO_ADMIN_ACTION = "setCoAdmin" as const;
+export const LIST_CHURCH_ADMINS_ACTION = "listChurchAdmins" as const;
 
 export type PlatformApiRequest =
+  | {
+    action: typeof SET_CO_ADMIN_ACTION;
+    requestId: string;
+    churchId: string;
+    memberUid: string;
+    enabled: boolean;
+  }
+  | {
+    action: typeof LIST_CHURCH_ADMINS_ACTION;
+    requestId: string;
+    churchId: string;
+  }
   | {
     action: typeof REQUEST_RECORD_LINK_ACTION;
     requestId: string;
@@ -438,6 +452,26 @@ const parseRecordLinkRequest = (
     case OPEN_LINKED_RECORD_ACTION:
       only();
       return { action: body.action, requestId };
+    case SET_CO_ADMIN_ACTION: {
+      only("churchId", "memberUid", "enabled");
+      const memberUid = safeDocumentId(body.memberUid);
+      if (
+        !safeChurchId || safeChurchId === "unaffiliated_v1" || !memberUid ||
+        memberUid !== body.memberUid || memberUid === "." ||
+        memberUid === ".." || typeof body.enabled !== "boolean"
+      ) throw invalid();
+      return {
+        action: body.action,
+        requestId,
+        churchId: safeChurchId,
+        memberUid,
+        enabled: body.enabled,
+      };
+    }
+    case LIST_CHURCH_ADMINS_ACTION:
+      only("churchId");
+      if (!safeChurchId) throw invalid();
+      return { action: body.action, requestId, churchId: safeChurchId };
     case LIST_RECORD_LINKS_ACTION:
       only("churchId");
       if (!safeChurchId) throw invalid();

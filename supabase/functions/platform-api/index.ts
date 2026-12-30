@@ -5,10 +5,12 @@ import {
 } from "../_shared/cors.ts";
 import {
   normalizeRole,
+  requireNotSelfTarget,
   requireOrganizationAdmin,
   requireRole,
 } from "../_shared/authz.ts";
 import { PlatformError } from "../_shared/errors.ts";
+import { listChurchAdmins, setCoAdmin } from "./coAdminService.ts";
 import {
   getBearerToken,
   getServiceAccessToken,
@@ -718,6 +720,27 @@ Deno.serve(async (request) => {
         : parsed.action === "decideRecordLink"
         ? await decideRecordLink(service, verifiedUser, parsed)
         : await undoRecordLink(service, verifiedUser, parsed);
+      return jsonResponse(origin, 200, {
+        ok: true,
+        action: parsed.action,
+        requestId: parsed.requestId,
+        result,
+      });
+    }
+
+    if (
+      parsed.action === "setCoAdmin" || parsed.action === "listChurchAdmins"
+    ) {
+      const result = parsed.action === "setCoAdmin"
+        ? await setCoAdmin(service, verifiedUser, {
+          requestId: parsed.requestId,
+          churchId: parsed.churchId,
+          memberUid: parsed.memberUid,
+          enabled: parsed.enabled,
+        })
+        : await listChurchAdmins(service, verifiedUser, {
+          churchId: parsed.churchId,
+        });
       return jsonResponse(origin, 200, {
         ok: true,
         action: parsed.action,
@@ -1792,6 +1815,7 @@ Deno.serve(async (request) => {
           freshActor?.data || null,
           parsed.churchId,
         );
+        requireNotSelfTarget(freshActor?.data || null, uid, parsed.memberUid);
         const expectedLedger = {
           action: parsed.action,
           actorUid: uid,
@@ -1969,6 +1993,11 @@ Deno.serve(async (request) => {
           freshActor?.data || null,
           parsed.churchId,
         );
+        requireNotSelfTarget(
+          freshActor?.data || null,
+          uid,
+          purchaseDocument?.data.uid,
+        );
         const expectedLedger = {
           action: parsed.action,
           actorUid: uid,
@@ -2099,6 +2128,11 @@ Deno.serve(async (request) => {
         requireOrganizationAdmin(
           freshActor?.data || null,
           parsed.churchId,
+        );
+        requireNotSelfTarget(
+          freshActor?.data || null,
+          uid,
+          purchaseDocument?.data.uid,
         );
         const expectedLedger = {
           action: parsed.action,

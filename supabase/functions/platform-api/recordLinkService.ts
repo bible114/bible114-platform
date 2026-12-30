@@ -663,6 +663,15 @@ export const decideRecordLink = async (
       (source.role !== "member" || source.accountType !== "personal" ||
         source.isDeleted === true || source.recordLinkedAt)
     ) throw cannotLink();
+    // 추가 관리자인 계정은 닫히기 전에 먼저 관리자 해제를 한다(권한이 남지 않게).
+    if (
+      source && typeof source.coAdminChurchId === "string" &&
+      source.coAdminChurchId !== ""
+    ) {
+      throw conflict(
+        "관리자로 추가된 계정이에요. 대표 관리자가 먼저 관리자 해제를 한 뒤 연결해 주세요.",
+      );
+    }
     if (history.length > MAX_COPIED_HISTORY) {
       throw conflict(
         "새 계정의 읽기 기록이 너무 많아 연결하지 않았어요. 플랫폼 운영자에게 알려 주세요.",

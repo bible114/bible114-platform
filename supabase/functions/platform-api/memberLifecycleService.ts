@@ -1,3 +1,4 @@
+import { isCoAdminOf } from "../_shared/authz.ts";
 import { PlatformError } from "../_shared/errors.ts";
 import {
   beginTransaction,
@@ -185,11 +186,27 @@ export const setMemberActiveState = async (
     }
     const actorRole = String(actorDocument.data.role || "");
     const platformAdmin = ["platformAdmin", "superAdmin"].includes(actorRole);
-    const sameChurchAdmin = actorRole === "churchAdmin" &&
-      actorDocument.data.churchId === memberDocument.data.churchId &&
-      memberDocument.data.accountType !== "personal";
+    const memberChurchId = typeof memberDocument.data.churchId === "string"
+      ? memberDocument.data.churchId
+      : "";
+    const sameChurchAdmin = memberDocument.data.accountType !== "personal" &&
+      memberChurchId !== "" &&
+      ((actorRole === "churchAdmin" &&
+        actorDocument.data.churchId === memberChurchId) ||
+        isCoAdminOf(actorDocument.data, memberChurchId));
     if (!platformAdmin && !sameChurchAdmin) {
       throw new PlatformError("FORBIDDEN");
+    }
+    // 추가 관리자는 먼저 관리자 해제를 해야 삭제할 수 있다. 그래야 권한이 남지 않고,
+    // 추가 관리자끼리 서로 지우는 일도 막힌다.
+    if (
+      !input.active &&
+      typeof memberDocument.data.coAdminChurchId === "string" &&
+      memberDocument.data.coAdminChurchId !== ""
+    ) {
+      throw conflict(
+        "관리자로 추가된 분이에요. 대표 관리자가 먼저 관리자 해제를 해 주세요.",
+      );
     }
     if (memberDocument.data.recordLinkedAway === true) {
       throw conflict(
