@@ -17,11 +17,38 @@ service cloud.firestore {
         myData().role in ['platformAdmin', 'superAdmin'] &&
         myData().get('isDeleted', false) != true;
     }
-    function isChurchAdmin(churchId) {
+    // 대표 관리자(교회를 등록한 분): users.role == 'churchAdmin'.
+    function isMainChurchAdmin(churchId) {
       return isSignedIn() &&
+        churchId is string && churchId != '' &&
         myData().role == 'churchAdmin' &&
         myData().churchId == churchId &&
         myData().get('isDeleted', false) != true;
+    }
+    // 추가 관리자(교역자 등): 역할은 member 그대로, users.coAdminChurchId로만 표시한다.
+    // coAdminChurchId는 서버 setCoAdmin만 쓴다(아래 users update 허용 목록에 없음).
+    // 그 교회 교인(직접 소속 또는 명부 행)일 때만 권한이 살아 있다.
+    // 요청당 식 평가 한도(1000)를 아끼려고 내 문서를 한 번만 꺼내고, 대부분이 걸러지는 조건을 앞에 둔다.
+    function isCoAdminData(me, churchId) {
+      return me.get('coAdminChurchId', null) == churchId &&
+        me.get('role', null) == 'member' &&
+        me.get('recordLinkedAway', false) != true &&
+        (me.get('churchId', null) == churchId ||
+          exists(/databases/$(database)/documents/churches/$(churchId)/roster/$(request.auth.uid)));
+    }
+    function isChurchAdminData(me, churchId) {
+      return churchId is string && churchId != '' &&
+        me.get('isDeleted', false) != true &&
+        ((me.get('role', null) == 'churchAdmin' && me.get('churchId', null) == churchId) ||
+          isCoAdminData(me, churchId));
+    }
+    function isChurchAdmin(churchId) {
+      return isSignedIn() && isChurchAdminData(myData(), churchId);
+    }
+    // 관리자로 추가된 교인은 먼저 관리자 해제를 해야 명부에서 빠지거나 소속을 옮길 수 있다.
+    function isCoAdminUser(memberUid, churchId) {
+      return exists(/databases/$(database)/documents/users/$(memberUid)) &&
+        get(/databases/$(database)/documents/users/$(memberUid)).data.get('coAdminChurchId', null) == churchId;
     }
     function sameChurch(churchId) {
       return isSignedIn() && myData().churchId == churchId;
@@ -58,6 +85,7 @@ service cloud.firestore {
       let changed = after.diff(before).affectedKeys();
       return before.get('role', null) == 'member' &&
         after.get('role', null) == before.get('role', null) &&
+        before.get('coAdminChurchId', null) == null &&
         before.get('accountType', null) != 'personal' &&
         after.get('accountType', null) == before.get('accountType', null) &&
         before.get('isDeleted', false) == false &&
@@ -297,8 +325,9 @@ service cloud.firestore {
       allow delete: if false;
 
       // 관리자 식별 정보는 교회 공개 본문서와 분리한다.
+      // 추가 관리자에게는 열지 않는다(관리 화면은 이 문서를 읽지 않는다).
       match /private/{privateId} {
-        allow read: if isChurchAdmin(churchId) || isPlatformAdmin();
+        allow read: if isMainChurchAdmin(churchId) || isPlatformAdmin();
         allow write: if false;
       }
 
@@ -331,6 +360,7 @@ service cloud.firestore {
           // 플랫폼 관리자 운영 도구는 별도 서버 이관 전까지 기존 권한을 유지한다.
           isPlatformAdmin();
         allow delete: if !isPersonalPrimaryRoster(churchId, memberUid) &&
+          !isCoAdminUser(memberUid, churchId) &&
           // roster.talent는 조직별 서버 원장이다. 양수 잔액을 문서 삭제로 소실시키지
           // 않으며, 환불·이관·명시적 포기는 후속 서버 탈퇴 action에서 처리한다.
           resource.data.get('talent', 0) == 0 &&
