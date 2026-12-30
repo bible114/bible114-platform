@@ -157,6 +157,8 @@ export const userDocToState = (doc) => {
         recordLinked: Boolean(d.recordLinkedAt),
         churchId: d.churchId || null,
         churchName: d.churchName || null,
+        // 추가 관리자로 맡은 교회. 서버만 쓰고 화면은 읽기만 한다.
+        coAdminChurchId: typeof d.coAdminChurchId === 'string' && d.coAdminChurchId ? d.coAdminChurchId : null,
         extraMemberships: Array.isArray(d.extraMemberships) ? d.extraMemberships : [],
         startDate: d.startDate,
         currentDay: d.currentDay ?? 1,

@@ -64,6 +64,7 @@ import {
     setMemberActiveState,
 } from '../utils/platformApi';
 import { reconcileStoredRequestIds } from '../utils/adminTalentRequests';
+import { listChurchAdmins, setCoAdmin } from '../utils/coAdmin';
 
 const SHARED_TALENT_MARKET_ID = 'shared';
 const PENDING_PURCHASE_PAGE_SIZE = 100;
@@ -196,6 +197,12 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
     const [showTutorial, setShowTutorial] = useState(false);
     const toast = useToast();
     const [pendingRecordLinks, setPendingRecordLinks] = useState(0);
+    // 추가 관리자(교역자 등)로 들어온 화면인지. 입장코드 변경·관리자 추가는 대표 관리자만 한다.
+    const isCoAdminView = currentUser?.isCoAdmin === true;
+    const [churchAdmins, setChurchAdmins] = useState({ primary: null, coAdmins: [], canManage: false, loaded: false });
+    const [coAdminSaving, setCoAdminSaving] = useState(false);
+    const coAdminUids = new Set(churchAdmins.coAdmins.map(admin => admin.uid));
+    const canManageAdmins = churchAdmins.canManage && !isCoAdminView;
 
     // 교인 관리
     const [sortBy, setSortBy] = useState('name');
@@ -288,6 +295,54 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
         if (!currentUser?.churchId) return;
         loadData();
     }, [currentUser?.churchId]);
+
+    const loadChurchAdmins = async (churchId = currentUser?.churchId) => {
+        if (!churchId || churchId === UNAFFILIATED_CHURCH_ID) return;
+        try {
+            const result = await listChurchAdmins(churchId);
+            if (currentUserRef.current?.churchId !== churchId) return;
+            setChurchAdmins({ ...result, loaded: true });
+        } catch (error) {
+            console.error('관리자 목록 로딩 실패:', error);
+            if (currentUserRef.current?.churchId !== churchId) return;
+            setChurchAdmins(current => ({ ...current, loaded: true }));
+        }
+    };
+
+    useEffect(() => {
+        setChurchAdmins({ primary: null, coAdmins: [], canManage: false, loaded: false });
+        if (currentUser?.churchId) void loadChurchAdmins(currentUser.churchId);
+    }, [currentUser?.uid, currentUser?.churchId]);
+
+    const requestCoAdminChange = (member, enabled) => {
+        if (!canManageAdmins || !member?.uid) return;
+        setConfirmAction(enabled ? {
+            type: 'setCoAdmin', member, enabled: true,
+            title: `${member.name}님을 관리자로 추가할까요?`,
+            message: `${member.name}님도 이 교회의 교인 명단과 읽기 기록 같은 교인 정보를 볼 수 있게 됩니다.`,
+            confirmLabel: '관리자로 추가',
+        } : {
+            type: 'setCoAdmin', member, enabled: false,
+            title: `${member.name}님을 관리자에서 해제할까요?`,
+            message: '해제한 뒤에는 관리 화면에 들어올 수 없고, 교인으로는 그대로 남습니다.',
+            confirmLabel: '관리자 해제', danger: true,
+        });
+    };
+
+    const executeSetCoAdmin = async (member, enabled) => {
+        if (coAdminSaving) return;
+        setCoAdminSaving(true);
+        try {
+            await setCoAdmin({ churchId: currentUser.churchId, memberUid: member.uid, enabled });
+            toast.success(enabled ? `${member.name}님을 관리자로 추가했어요.` : `${member.name}님을 관리자에서 해제했어요.`);
+            await loadChurchAdmins(currentUser.churchId);
+        } catch (error) {
+            console.error('관리자 변경 실패:', error);
+            toast.error(error?.message || '관리자를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.');
+        } finally {
+            setCoAdminSaving(false);
+        }
+    };
 
     const loadData = async () => {
         const progressRequestId = ++communityProgressRequestRef.current;
@@ -448,6 +503,10 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
 
 
     const deleteMember = async (member) => {
+        if (member?.uid && coAdminUids.has(member.uid)) {
+            toast.error('관리자로 추가된 분이에요. 대표 관리자가 먼저 관리자 해제를 해 주세요.');
+            return;
+        }
         if (member?.isExternalOrgMember) {
             setConfirmAction({
                 type: 'expelRosterMember', member,
@@ -906,8 +965,15 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
         const action = confirmAction;
         if (!action) return;
         setConfirmAction(null);
+        const selfTargetUid = action.purchase?.uid || action.form?.member?.uid || null;
+        if (isCoAdminView && selfTargetUid && selfTargetUid === currentUser.uid
+            && ['deliverPurchase', 'refundPurchase', 'refundLegacyPurchase', 'refundMigratedPurchase', 'manualDeduct'].includes(action.type)) {
+            toast.error('본인 달란트는 다른 관리자가 처리해 주세요.');
+            return;
+        }
         try {
             let shouldRunAfter = true;
+            if (action.type === 'setCoAdmin') await executeSetCoAdmin(action.member, action.enabled);
             if (action.type === 'deleteMember') await executeDeleteMember(action.member);
             if (action.type === 'expelRosterMember') await executeExpelRosterMember(action.member);
             if (action.type === 'restoreMember') await executeRestoreMember(action.member);
@@ -966,6 +1032,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
     };
 
     const saveChurchCode = async () => {
+        if (isCoAdminView) return;
         const requestStartUser = currentUserRef.current;
         const requestUid = requestStartUser?.uid;
         const requestChurchId = requestStartUser?.churchId;
@@ -1241,6 +1308,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
         const price = Number(deductForm.price);
         const itemName = deductForm.itemName.trim();
         if (!member) { toast.error('교인을 선택해주세요.'); return; }
+        if (isCoAdminView && member.uid === currentUser.uid) { toast.error('본인 달란트는 다른 관리자가 처리해 주세요.'); return; }
         const membership = getMemberTalentDepartment(member);
         if (!membership) { toast.error('선택한 시장을 이용하는 부서 소속 교인만 차감할 수 있습니다.'); return; }
         if (!itemName) { toast.error('구입 물품을 반드시 기록해주세요.'); return; }
@@ -1265,6 +1333,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
     const requestTalentReset = () => {
         const member = members.find(m => m.uid === deductForm.uid);
         if (!member) { toast.error('초기화할 교인을 먼저 선택해주세요.'); return; }
+        if (isCoAdminView && member.uid === currentUser.uid) { toast.error('본인 달란트는 다른 관리자가 처리해 주세요.'); return; }
         const membership = getMemberTalentDepartment(member);
         if (!membership) { toast.error('현재 달란트 시장을 이용하는 부서 소속 교인만 초기화할 수 있습니다.'); return; }
         const balance = Number(member.talent) || 0;
@@ -1844,7 +1913,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
             header: '이름',
             render: m => (
                 <div>
-                    <p className="font-black text-slate-800">{m.name} {m.isExternalOrgMember && <span className="ml-1 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] text-violet-700">개인·외부 멤버</span>}</p>
+                    <p className="font-black text-slate-800">{m.name} {coAdminUids.has(m.uid) && <span className="ml-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] text-indigo-700">관리자</span>} {m.isExternalOrgMember && <span className="ml-1 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] text-violet-700">개인·외부 멤버</span>}</p>
                     <p className="text-xs text-slate-400">{m.birthdate || '-'}</p>
                 </div>
             ),
@@ -2088,6 +2157,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
                                 printMemberGuide={printMemberGuide} printAdminManual={printAdminManual}
                                 newChurchCode={newChurchCode} setNewChurchCode={setNewChurchCode}
                                 saveChurchCode={saveChurchCode} savingCode={savingCode}
+                                isCoAdminView={isCoAdminView} churchAdmins={churchAdmins}
                             />
                         )}
                     </>
@@ -2121,6 +2191,32 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
             >
                 {selectedMember && (
                     <div className="space-y-5">
+                        {(coAdminUids.has(selectedMember.uid) || canManageAdmins) && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
+                                <div className="min-w-0">
+                                    <p className="text-sm font-black text-indigo-900">
+                                        {coAdminUids.has(selectedMember.uid) ? '관리자' : '관리자 권한'}
+                                    </p>
+                                    <p className="mt-0.5 text-xs font-bold text-indigo-700/80">
+                                        {coAdminUids.has(selectedMember.uid)
+                                            ? '이 교회의 관리 화면에 들어올 수 있어요.'
+                                            : '교역자나 함께 섬기는 분을 관리자로 세울 수 있어요.'}
+                                    </p>
+                                </div>
+                                {canManageAdmins && (
+                                    <button
+                                        type="button"
+                                        disabled={coAdminSaving}
+                                        onClick={() => requestCoAdminChange(selectedMember, !coAdminUids.has(selectedMember.uid))}
+                                        className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-black disabled:opacity-50 ${coAdminUids.has(selectedMember.uid)
+                                            ? 'border border-red-200 bg-white text-red-600'
+                                            : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}
+                                    >
+                                        {coAdminSaving ? '저장 중...' : coAdminUids.has(selectedMember.uid) ? '관리자 해제' : '관리자로 추가'}
+                                    </button>
+                                )}
+                            </div>
+                        )}
                         {selectedMember.isExternalOrgMember && (
                             <div className="rounded-2xl border border-violet-100 bg-violet-50 p-4 text-sm font-bold text-violet-800">
                                 외부 공동체 멤버 · 이 공동체 안에서 주 소속과 추가 소그룹을 배정하거나 제명할 수 있습니다.

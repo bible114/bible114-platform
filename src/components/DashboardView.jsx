@@ -142,6 +142,7 @@ const DashboardView = ({
     getWeeklyMVP,
     setView,
     isChurchAdmin,
+    isCoAdmin = false,
     churchCommunities,
     showSecretShopUnlocked,
     setShowSecretShopUnlocked,
@@ -664,6 +665,7 @@ const DashboardView = ({
                 handleChangeVersionStart={handleChangeVersionStart}
                 setView={setView}
                 isChurchAdmin={isChurchAdmin}
+                isCoAdmin={isCoAdmin}
                 hasCommunity={hasCommunity && !isReadingPeople}
                 personalOrganizations={personalOrganizations}
                 primaryOrgId={currentUser.primaryOrgId}

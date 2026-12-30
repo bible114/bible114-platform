@@ -19,6 +19,7 @@ import PlatformPopupAd from './components/PlatformPopupAd';
 import { getPendingPersonalMigration, migrateChurchMemberToPersonal } from './utils/personalAccountMigration';
 import { normalizeOnboardingOrganizations } from './utils/onboardingOrganizations';
 import { loadCanonicalUserStateFromServer } from './utils/userStateSync';
+import { buildCoAdminViewUser, getCoAdminChurchId } from './utils/coAdmin';
 import { ToastContainer, useToast } from './components/admin';
 import { useTTS } from './hooks/useTTS';
 import { ADMIN_ENTRY_SESSION_KEY, UNAFFILIATED_CHURCH_ID } from './data/constants';
@@ -87,6 +88,27 @@ const App = () => {
     const [presetChurchId] = useState(() => new URLSearchParams(window.location.search).get('church') || null);
     const { currentUser, setCurrentUser, authLoading, authError, retryAuthCheck } = useUserAuth();
     const [personalOrgNames, setPersonalOrgNames] = useState({});
+    // 추가 관리자(교역자 등): 역할은 교인 그대로, 맡은 교회만 따로 관리 화면에 넘긴다.
+    // 원래 currentUser는 바꾸지 않아서 읽기 화면·저장 경로에는 섞이지 않는다.
+    const coAdminChurchId = getCoAdminChurchId(currentUser);
+    const [coAdminChurch, setCoAdminChurch] = useState({ id: null, name: '' });
+    useEffect(() => {
+        if (!coAdminChurchId) return undefined;
+        let cancelled = false;
+        db.collection('churches').doc(coAdminChurchId).get()
+            .then(snap => {
+                if (cancelled) return;
+                const data = snap.exists ? snap.data() || {} : {};
+                setCoAdminChurch({ id: coAdminChurchId, name: data.isDeleted === true ? '' : (data.name || '') });
+            })
+            .catch(() => { if (!cancelled) setCoAdminChurch({ id: coAdminChurchId, name: '' }); });
+        return () => { cancelled = true; };
+    }, [coAdminChurchId]);
+    const coAdminViewUser = useMemo(() => (
+        coAdminChurchId
+            ? buildCoAdminViewUser(currentUser, coAdminChurch.id === coAdminChurchId ? coAdminChurch.name : '')
+            : null
+    ), [coAdminChurchId, coAdminChurch, currentUser?.uid, currentUser?.name, currentUser?.role]);
     // 활동 공동체는 현재 화면에서만 전환한다. primaryOrgId는 다음 로그인의
     // 기본 진입 및 탈퇴 보호 기준이므로 이 상태를 Firestore에 저장하지 않는다.
     const [activeRosterOrgId, setActiveRosterOrgId] = useState(null);
@@ -371,6 +393,13 @@ const App = () => {
             // 저장소가 차단돼도 현재 화면 이용은 계속한다.
         }
     }, [currentUser?.role, view]);
+
+    // 관리자 해제 등으로 관리 권한이 없어지면 읽기 화면으로 돌린다.
+    useEffect(() => {
+        if (view !== 'church_admin' || !currentUser) return;
+        if (currentUser.role === 'churchAdmin' || coAdminChurchId) return;
+        setView('dashboard');
+    }, [view, currentUser, coAdminChurchId]);
 
     // 등록 완료 안내를 먼저 보여준 뒤 관리자 화면으로 자동 이동한다.
     // 이 화면은 서버에서 관리자 역할과 온보딩 완료 상태를 확인한 뒤에만 설정된다.
@@ -1078,6 +1107,7 @@ const App = () => {
                 getWeeklyMVP={() => getWeeklyMVP(allMembersForRace)}
                 setView={setView}
                 isChurchAdmin={currentUser?.role === 'churchAdmin'}
+                isCoAdmin={Boolean(coAdminViewUser)}
                 churchCommunities={churchCommunities}
                 showSecretShopUnlocked={showSecretShopUnlocked}
                 setShowSecretShopUnlocked={setShowSecretShopUnlocked}
@@ -1109,6 +1139,17 @@ const App = () => {
             <Suspense fallback={<AdminLoadingFallback />}>
                 <ChurchAdminView
                     currentUser={currentUser}
+                    handleLogout={handleLogout}
+                    onBack={() => setView('dashboard')}
+                />
+            </Suspense>
+        );
+    } else if (view === 'church_admin' && coAdminViewUser) {
+        pageContent = (
+            <Suspense fallback={<AdminLoadingFallback />}>
+                <ChurchAdminView
+                    key={`co-admin-${coAdminViewUser.churchId}`}
+                    currentUser={coAdminViewUser}
                     handleLogout={handleLogout}
                     onBack={() => setView('dashboard')}
                 />

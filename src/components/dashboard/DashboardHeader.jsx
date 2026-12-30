@@ -18,6 +18,7 @@ const DashboardHeader = ({
     handleChangeVersionStart,
     setView,
     isChurchAdmin,
+    isCoAdmin = false,
     hasCommunity = true,
     personalOrganizations = [],
     primaryOrgId,
@@ -69,6 +70,7 @@ const DashboardHeader = ({
                             <button type="button" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); setShowTutorial(true); }} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-bold text-slate-700 hover:bg-amber-50"><span>🧭</span> 앱 화면 투어</button>
                             <button type="button" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); setShowAccountHelp(true); }} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-bold text-slate-700 hover:bg-emerald-50">📱 로그인·바로가기</button>
                             {isChurchAdmin && <button type="button" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); setView('church_admin'); }} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-bold text-indigo-700 hover:bg-indigo-50">⚙️ 공동체 관리</button>}
+                            {!isChurchAdmin && isCoAdmin && <button type="button" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); setView('church_admin'); }} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-bold text-indigo-700 hover:bg-indigo-50">⚙️ 관리 화면</button>}
                             <div className="my-1 h-px bg-slate-100"></div>
                             <button type="button" onClick={handleLogout} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-bold text-red-600 hover:bg-red-50">↪ 로그아웃</button>
                         </div>

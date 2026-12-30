@@ -143,7 +143,9 @@ const adminSignupCoreTest = read('supabase/functions/platform-api/completeChurch
 const adminSignupService = read('supabase/functions/platform-api/completeChurchAdminSignupService.ts');
 const adminSignupServiceTest = read('supabase/functions/platform-api/completeChurchAdminSignupService_test.ts');
 const firestoreRules = read('firestore.rules');
-assert.match(firestoreRules, /function isChurchAdmin\(churchId\)[\s\S]*myData\(\)\.get\('isDeleted', false\) != true/);
+// 2026-12-30 추가 관리자: isChurchAdmin은 내 문서를 한 번 꺼내 isChurchAdminData(me, …)로 넘긴다.
+assert.match(firestoreRules, /function isChurchAdmin\(churchId\)[\s\S]*?isChurchAdminData\(myData\(\), churchId\)/);
+assert.match(firestoreRules, /function isChurchAdminData\(me, churchId\)[\s\S]*?me\.get\('isDeleted', false\) != true/);
 assert.match(guardianComponent, /getAgeAssessment\(normalizedBirthdate\)/, '보호자 UI는 공용 만14세 판정을 사용해야 한다.');
 assert.match(guardianComponent, /if \(!assessment\.under14\) return null;/, '만14세 이상에게 보호자 입력을 표시하면 안 된다.');
 assert.match(guardianComponent, /GUARDIAN_CONSENT_METHODS\.GUARDIAN_ASSERTION/, 'UI payload는 guardian_assertion 방식이어야 한다.');
