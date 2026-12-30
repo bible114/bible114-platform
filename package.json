@@ -67,6 +67,7 @@
     "validate:signup-consent": "node scripts/validate-signup-consent.mjs",
     "test:kakao-auth": "node scripts/validate-kakao-custom-auth.mjs",
     "preview": "vite preview",
+    "example-church": "node scripts/example-church/start.mjs",
     "deploy": "npm run build && gh-pages -d dist"
   },
   "dependencies": {
