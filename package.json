@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/validate-undefined-names.mjs && vite build",
     "sync:national-ranking": "node scripts/sync-national-reading-ranking.mjs",
     "preview:national-ranking": "node scripts/sync-national-reading-ranking.mjs",
     "disable:national-ranking": "node scripts/disable-public-national-ranking.mjs",
