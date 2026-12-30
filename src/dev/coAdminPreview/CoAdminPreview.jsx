@@ -81,7 +81,7 @@ const Reader = () => {
                 handleLogout={noop} streak={32} talent={80}
                 setShowAchievements={noop} setShowDateSettings={noop} setShowCalendar={noop}
                 setShowReadingGuide={noop} planTypeName="성경통독 114" versionName="개역개정"
-                handleChangeVersionStart={noop} setView={noop}
+                handleChangeVersionStart={noop} setView={next => { if (next === 'church_admin') window.location.search = '?view=coAdmin'; }}
                 isChurchAdmin={false} isCoAdmin
             />
             <main className="mx-auto w-full max-w-3xl space-y-6 px-4 pb-12 pt-3">
@@ -103,7 +103,7 @@ const Reader = () => {
 const Preview = () => {
     if (view === 'reader') return <Reader />;
     const adminUser = view === 'coAdmin' ? buildCoAdminViewUser(signedInCoAdmin, '시험교회') : primaryUser;
-    return <ChurchAdminView currentUser={adminUser} handleLogout={() => {}} onBack={() => {}} />;
+    return <ChurchAdminView currentUser={adminUser} handleLogout={() => {}} onBack={() => { if (view === 'coAdmin') window.location.search = '?view=reader'; }} />;
 };
 
 ReactDOM.createRoot(document.getElementById('root')).render(<Preview />);
