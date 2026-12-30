@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ChurchPicker from '../ChurchPicker';
 import { UNAFFILIATED_CHURCH_ID, UNAFFILIATED_CHURCH_NAME } from '../../data/constants';
-import { auth, db } from '../../utils/firebase';
+import { auth, db, firebase } from '../../utils/firebase';
 import { getChurchDirectory } from '../../utils/churchDirectory';
 import { migratePersonalTalentWalletIfNeeded } from '../../utils/helpers';
 import {

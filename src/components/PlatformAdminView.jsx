@@ -38,7 +38,7 @@ const PlatformAdminView = ({
     const [deleteUserConfirm, setDeleteUserConfirm] = React.useState(null); // { uid, name }
     const [viewingChurchAsAdmin, setViewingChurchAsAdmin] = React.useState(false);
     const recordLinkToast = useToast();
-    const [recordLinkChurchId, setRecordLinkChurchId] = useState(UNAFFILIATED_CHURCH_ID);
+    const [recordLinkChurchId, setRecordLinkChurchId] = React.useState(UNAFFILIATED_CHURCH_ID);
     // 검색 숨김 토글의 낙관적 반영 (allChurches는 prop이라 로컬 오버라이드로 관리)
     const [hiddenOverrides, setHiddenOverrides] = React.useState({});
     const [hiddenToggling, setHiddenToggling] = React.useState(false);
