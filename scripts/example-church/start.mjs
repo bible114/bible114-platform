@@ -67,7 +67,7 @@ fs.writeFileSync(path.join(logDir, 'seed.json'), JSON.stringify(seeded, null, 2)
 process.env.VITE_PLATFORM_API_URL = API;
 const firebaseFile = path.join(root, 'src/utils/firebase.js');
 const people = Object.entries(PEOPLE).map(([key, p]) => `<li><a href="/__login?as=${key}"><b>${p.name}</b> ${p.role}</a></li>`).join('');
-const page = body => `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>예시교회</title>
+const page = body => `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="/icon.png"><title>예시교회</title>
 <style>body{font:18px/1.5 'Apple SD Gothic Neo',sans-serif;max-width:480px;margin:12vh auto;padding:0 24px;color:#1e293b}ul{padding:0;list-style:none}a{display:block;padding:14px 0;border-bottom:1px solid #e2e8f0;color:inherit;text-decoration:none}a:hover{color:#4f46e5}</style>${body}`;
 const server = await createServer({
     root,
@@ -97,7 +97,8 @@ await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(${JS
 location.replace('/');</script>`)
                     : page(`<h1>예시교회</h1><ul>${people}<li><a href="/">로그인 전 첫 화면</a></li></ul>`);
                 res.setHeader('Content-Type', 'text/html; charset=utf-8');
-                res.end(await vite.transformIndexHtml('/__example.html', html));
+                // 사람마다 주소를 다르게 준다. 같으면 Vite가 처음 만든 로그인 코드를 다시 써서 늘 첫 사람으로 들어간다.
+                res.end(await vite.transformIndexHtml(`/__example-${person ? url.searchParams.get('as') : 'people'}.html`, html));
                 return undefined;
             });
         },

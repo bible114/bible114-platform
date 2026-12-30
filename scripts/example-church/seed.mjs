@@ -46,9 +46,25 @@ export const seedExampleChurch = async () => {
     const { data: base } = await readDoc(`users/${uids.m1}`);
     const { accountType: _a, primaryOrgId: _p, consentSummary: _c, ...rest } = base;
     await writeDoc(`users/${uids.staff2}`, {
-        ...rest, name: PEOPLE.staff2.name, email: PEOPLE.staff2.email, churchId, churchName: CHURCH_NAME,
+        ...rest, uid: uids.staff2, name: PEOPLE.staff2.name, email: PEOPLE.staff2.email, churchId, churchName: CHURCH_NAME,
         departmentId: 'd1', departmentName: '장년부', subgroupId: 's2', subgroupName: '2구역', currentDay: 120, streak: 3,
         createdAt: new Date(), updatedAt: new Date(),
     });
+    // 달란트와 상점: 판매·수령·환불을 바로 눌러 볼 수 있게 채워 둔다.
+    for (const [key, talent] of Object.entries({ staff: 120, m1: 90, m2: 60 })) {
+        await writeDoc(`churches/${churchId}/roster/${uids[key]}`, { talent }, 'owner', ['talent']);
+    }
+    await writeDoc(`users/${uids.staff2}`, { talent: 80 }, 'owner', ['talent']);
+    const items = [{ id: 'note', name: '예시 공책', price: 10, emoji: '📒', description: '', active: true }];
+    const shop = {
+        schemaVersion: 2, enabled: true, items,
+        departmentSettings: Object.fromEntries(departments.map(d => [d.id, { enabled: true, marketId: 'shared' }])),
+        markets: { shared: { id: 'shared', name: '통합 달란트 시장', enabled: true, items } },
+    };
+    await writeDoc(`churches/${churchId}/settings/talentShop`, { ...shop, updatedAt: new Date() });
+    // 본문 자리: 실제 성경 본문은 넣지 않고 화면이 비지 않을 만큼만 채운다.
+    for (const day of [1, 40, 95, 120, 160, 210]) {
+        await writeDoc(`verses/1year_revised_${day}`, { title: '예시 본문', audioUrl: null, text: '1 여기는 예시교회의 본문 자리입니다.\n2 실제 사이트에서는 오늘 읽을 성경이 나옵니다.' });
+    }
     return { churchId, uids };
 };

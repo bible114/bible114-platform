@@ -71,3 +71,12 @@ export const readDoc = async (documentPath, token = 'owner') => {
 export const deleteDoc = async (documentPath, token) => (await fetch(`${docs}/${documentPath}`, {
     method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
 })).status;
+// 화면이 쓰는 것과 같은 저장(updatedAt을 서버 시각으로)을 보안 규칙을 거쳐 해 본다.
+export const updateAs = async (token, documentPath, data) => (await fetch(`${docs}:commit`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes: [{
+        update: { name: `projects/${PROJECT}/databases/(default)/documents/${documentPath}`, fields: encode(data).mapValue.fields },
+        updateMask: { fieldPaths: Object.keys(data) },
+        updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }],
+    }] }),
+})).status;
