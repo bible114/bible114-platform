@@ -1,3 +1,4 @@
+import { ntLifetimeDiscount } from "./ntRoundsCore.ts";
 import { PlatformError } from "../_shared/errors.ts";
 import {
   commitWrites,
@@ -194,7 +195,11 @@ export const rebuildPlatformStats = async (
     finished_total: safeAdd(
       activeUsers.reduce((sum, { data }) => {
         const readCount = safeCount(data.readCount || 1);
-        return safeAdd(sum, Math.max(readCount - 1, 0), "누적 완독");
+        return safeAdd(
+          sum,
+          Math.max(readCount - 1 - ntLifetimeDiscount(data), 0),
+          "누적 완독",
+        );
       }, 0),
       externalTotal("finished_total"),
       "누적 완독",

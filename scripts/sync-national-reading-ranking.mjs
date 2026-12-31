@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
+import { getNtLifetimeDiscount } from '../src/utils/ntRounds.js';
 import {
   cleanMaskedName,
   isMaskedName,
@@ -231,7 +232,8 @@ const normalizeSungseoSource = input => {
     || totalProgressDays === null
     || entries.length !== readerCount
     || calculatedFinishedTotal !== finishedTotal
-    || calculatedTotalProgressDays !== totalProgressDays
+    // 신약일독은 3회 = 1독이라 순위표 독수로 센 날수는 실제 읽은 날수보다 적을 수 있다.
+    || calculatedTotalProgressDays > totalProgressDays
   ) {
     throw new Error('Sungseo masked-ranking input envelope is invalid.');
   }
@@ -373,7 +375,7 @@ const platformEligible = users.flatMap(({ id, data }) => {
     id: `platform:${id}`,
     churchName,
     maskedName,
-    readCount,
+    readCount: Math.max(1, readCount - getNtLifetimeDiscount(data)),
     currentDay,
   }];
 });

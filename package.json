@@ -35,7 +35,7 @@
     "validate:roster-multimembership": "node scripts/validate-roster-multimembership.mjs",
     "validate:department-talent": "node scripts/validate-department-talent.mjs",
     "validate:talent-shop-ux": "node scripts/validate-talent-shop-ux.mjs",
-    "validate:annual-reading": "node scripts/validate-annual-reading.mjs",
+    "validate:annual-reading": "node scripts/validate-annual-reading.mjs && node scripts/validate-nt-rounds.mjs",
     "validate:date-change": "node scripts/validate-date-change.mjs",
     "test:record-link-emulator": "node scripts/test-record-link-emulator.mjs",
     "test:co-admin-emulator": "node scripts/test-co-admin-emulator.mjs",

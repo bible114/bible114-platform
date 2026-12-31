@@ -21,6 +21,8 @@ import { normalizeOnboardingOrganizations } from './utils/onboardingOrganization
 import { loadCanonicalUserStateFromServer } from './utils/userStateSync';
 import { buildCoAdminViewUser, getCoAdminChurchId } from './utils/coAdmin';
 import { ToastContainer, useToast } from './components/admin';
+import { getYearCompletedRounds } from './utils/annualReading.js';
+import { getNtProgressLabel } from './utils/ntRounds.js';
 import { useTTS } from './hooks/useTTS';
 import { ADMIN_ENTRY_SESSION_KEY, UNAFFILIATED_CHURCH_ID } from './data/constants';
 import {
@@ -206,13 +208,14 @@ const App = () => {
             setShowSecretShopUnlocked(true);
         }
         if (resultData?.completedRound) {
-            const annualCompletedRound = Math.max(
-                1,
-                Number(resultData.updateData?.yearCompletedRounds) || 1,
+            const annualCompletedRound = getYearCompletedRounds(
+                resultData.updateData,
+                resultData.updateData?.readingYear,
             );
             setCompletionCelebration({
                 completedRound: annualCompletedRound,
                 newReadCount: annualCompletedRound + 1,
+                ntProgress: getNtProgressLabel(resultData.updateData),
                 requiresNextPlan: resultData.requiresNextPlan === true,
                 totalDays: resultData.totalDays,
                 talentEarned: resultData.talentEarned,

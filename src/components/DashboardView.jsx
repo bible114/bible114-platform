@@ -496,6 +496,7 @@ const DashboardView = ({
                 <CompletionCelebration
                     completedRound={completionCelebration.completedRound}
                     newReadCount={completionCelebration.newReadCount}
+                    ntProgress={completionCelebration.ntProgress}
                     talentEarned={completionCelebration.talentEarned}
                     quizTalentEarned={completionCelebration.quizTalentEarned}
                     totalTalent={completionCelebration.totalTalent}

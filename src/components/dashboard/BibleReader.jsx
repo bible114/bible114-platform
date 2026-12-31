@@ -3,6 +3,7 @@ import MarkdownRenderer from '../MarkdownRenderer';
 import { scheduleScrollIntoView } from '../../utils/readingFlowScroll';
 import GuideCard, { isGuidePlan } from './GuideCard';
 import { getLifetimeCompletedRounds, getYearCompletedRounds } from '../../utils/annualReading.js';
+import { getNtProgressLabel } from '../../utils/ntRounds.js';
 
 const BibleReader = ({
     verseData,
@@ -52,6 +53,7 @@ const BibleReader = ({
         : null;
     const yearCompletedRounds = getYearCompletedRounds(currentUser);
     const lifetimeCompletedRounds = getLifetimeCompletedRounds(currentUser);
+    const ntProgress = getNtProgressLabel(currentUser);
     const readButtonLabel = isAdvanceRead
         ? '한 장 더 읽기'
         : (!isCurrentProgressDay ? `내 진도 DAY ${currentUser.currentDay}에서 완료할 수 있어요` : '오늘 읽기 완료');
@@ -371,6 +373,7 @@ const BibleReader = ({
                         <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[13px] font-bold text-slate-700">
                             <span className="rounded-full bg-purple-100 px-3 py-1 text-purple-800">🏆 올해 {yearCompletedRounds}독</span>
                             <span className="rounded-full bg-slate-100 px-3 py-1">전체 {lifetimeCompletedRounds}독</span>
+                            {ntProgress && <span className="rounded-full bg-slate-100 px-3 py-1">{ntProgress}</span>}
                             <span className="rounded-full bg-slate-100 px-3 py-1">🏁 D-{daysRemaining}</span>
                         </div>
                         <p className="mt-2 break-keep text-[15px] text-slate-600">{getEncouragementMessage()}</p>

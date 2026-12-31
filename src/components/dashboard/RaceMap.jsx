@@ -1,4 +1,5 @@
 import React from 'react';
+import { getYearReadingCycles } from '../../utils/annualReading';
 import { getReadingRoundBadgeLabel } from '../../utils/readingRounds';
 
 const RaceMap = ({ racers, participantCount = 0, departmentChampions, getSubgroupDisplay }) => {
@@ -54,7 +55,8 @@ const RaceMap = ({ racers, participantCount = 0, departmentChampions, getSubgrou
             {racers.map((racer, idx) => {
                 const readingRoundBadge = getReadingRoundBadgeLabel(racer);
                 const is2ndRound = Boolean(readingRoundBadge);
-                const displayDay = is2ndRound ? racer.currentDay : (racer.mapDay ?? racer.day);
+                // 신약일독 1·2회를 마친 분은 아직 1독 전이지만 말은 새로 출발한다.
+                const displayDay = getYearReadingCycles(racer) > 0 ? racer.currentDay : (racer.mapDay ?? racer.day);
 
                 const p = Math.max(8, Math.min(getNonLinearPos(displayDay), 94));
                 const isMe = racer.isMe;

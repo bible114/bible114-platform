@@ -1,3 +1,4 @@
+import { mergeNtRounds } from "./ntRoundsCore.ts";
 import { PlatformError } from "../_shared/errors.ts";
 import {
   legacyDateToIso,
@@ -211,10 +212,10 @@ export const mergeUserRecords = (
   const sourceRounds = completedRounds(source);
   if (sourceRounds > 0) {
     patch.lifetimeCompletedRounds = completedRounds(legacy) + sourceRounds;
-    if (
-      Number.isSafeInteger(legacy.readingYear) &&
-      legacy.readingYear === source.readingYear
-    ) {
+    const sameYear = Number.isSafeInteger(legacy.readingYear) &&
+      legacy.readingYear === source.readingYear;
+    Object.assign(patch, mergeNtRounds(legacy, source, sameYear));
+    if (sameYear) {
       patch.yearCompletedRounds =
         count(legacy.yearCompletedRounds, "yearCompletedRounds") +
         count(source.yearCompletedRounds, "yearCompletedRounds");
@@ -241,6 +242,9 @@ export const rosterProgressPatch = (user: RecordValue): RecordValue => ({
       "readingYear",
       "yearCompletedRounds",
       "lifetimeCompletedRounds",
+      "ntRounds",
+      "ntRoundsYear",
+      "ntRoundsYearBase",
       "score",
       "streak",
       "lastReadDate",

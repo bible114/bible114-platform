@@ -136,7 +136,7 @@ const progressReference = sliceBetween(platformAdmin,
     '{/* 서버 읽기 원장 참고값 — 이 모달에서는 수정하지 않는다. */}',
     '\n                        <div className="flex gap-2 pt-4">');
 assert.match(progressReference, /DAY \{editingUser\.currentDay \|\| 1\}/);
-assert.match(progressReference, /\{editingUser\.readCount \|\| 1\}독/);
+assert.match(progressReference, /\{getLifetimeCompletedRounds\(editingUser\) \+ 1\}독/);
 assert.match(progressReference, /읽기 진도와 회독은 서버 읽기 원장에서만 변경됩니다/);
 assert.doesNotMatch(progressReference, /<input|onChange=|setEditingUser\(/,
     '관리자 모달의 읽기 원장 참고값은 편집 컨트롤이면 안 됩니다.');

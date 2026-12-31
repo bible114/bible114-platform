@@ -25,7 +25,8 @@ import {
     rosterSnapshotToMembers,
 } from '../utils/rosterMembers';
 import { getDaysRead } from '../utils/helpers';
-import { getYearCompletedRounds } from '../utils/annualReading.js';
+import { getLifetimeCompletedRounds, getYearCompletedRounds } from '../utils/annualReading.js';
+import { getNtProgressLabel } from '../utils/ntRounds.js';
 import OrganizationTab from './churchAdmin/OrganizationTab';
 
 const ADMIN_INITIAL_LOAD_TIMEOUT_MS = 15_000;
@@ -2236,7 +2237,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
                                 {hasVerifiedCommunityProgress(selectedMember) ? (
                                     <>
                                         <p className="mt-1 text-2xl font-black text-slate-900">DAY {getTotalProgressDay(selectedMember)}</p>
-                                        <p className="mt-1 text-xs font-bold text-slate-400">{selectedMember.readCount || 1}독째</p>
+                                        <p className="mt-1 text-xs font-bold text-slate-400">{getLifetimeCompletedRounds(selectedMember) + 1}독째{getNtProgressLabel(selectedMember) && ` · ${getNtProgressLabel(selectedMember)}`}</p>
                                     </>
                                 ) : (
                                     <>

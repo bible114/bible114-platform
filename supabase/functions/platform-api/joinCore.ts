@@ -1,3 +1,4 @@
+import { pickNtRounds } from "./ntRoundsCore.ts";
 import { projectCommunityProgressIdentity } from "./communityProgressCore.ts";
 
 export type JoinCommunityUser = {
@@ -11,6 +12,9 @@ export type JoinCommunityUser = {
   currentDay?: unknown;
   streak?: unknown;
   readCount?: unknown;
+  ntRounds?: unknown;
+  ntRoundsYear?: unknown;
+  ntRoundsYearBase?: unknown;
   lastReadDate?: unknown;
   planId?: unknown;
   fixtureType?: unknown;
@@ -151,6 +155,7 @@ export const validateJoinCommunity = (input: JoinCommunityInput) => {
       readCount: finiteNumber(input.user.readCount, 1),
       lastReadDate: input.user.lastReadDate ?? null,
       ...projectCommunityProgressIdentity(input.user),
+      ...pickNtRounds(input.user),
       departmentId: department.id,
       departmentName: department.name,
       subgroupId: subgroup?.id || "",

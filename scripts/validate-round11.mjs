@@ -79,7 +79,7 @@ assert.doesNotMatch(header, /overflow-x-auto|scrollbar-hide|justify-between md:j
 assert.match(header, /☰ <span>메뉴<\/span>[\s\S]*읽기 달력[\s\S]*읽기 날짜 설정[\s\S]*성경통독 114 가이드[\s\S]*자주 묻는 질문[\s\S]*앱 화면 투어/);
 assert.doesNotMatch(header, /읽는 방법·FAQ/);
 assert.equal(
-    (platformAdmin.match(/const rc = u\.readCount \|\| 1;/g) || []).length,
+    (platformAdmin.match(/const completed = getLifetimeCompletedRounds\(u\);/g) || []).length,
     2,
     '공동체별 교인 목록과 전체 회원 목록 모두 읽기 회차를 행 안에서 계산해야 한다.',
 );

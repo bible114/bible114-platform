@@ -2,6 +2,7 @@ import {
     callPlatformApi,
     createRequestId,
     PlatformApiError,
+    splitNtRounds,
 } from './platformApi.js';
 
 const COMMUNITY_PROGRESS_RESPONSE_KEYS = new Set([
@@ -77,7 +78,8 @@ const getCommunityProgressPlanDays = planId => (
 );
 
 export const normalizeCommunityProgressMember = value => {
-    if (!hasExactKeys(value, COMMUNITY_PROGRESS_MEMBER_KEYS)
+    const { ntRounds, rest } = splitNtRounds(value);
+    if (!ntRounds || !hasExactKeys(rest, COMMUNITY_PROGRESS_MEMBER_KEYS)
         || !isValidCanonicalId(value.uid)
         || typeof value.name !== 'string' || !value.name || value.name.length > 120
         || typeof value.planId !== 'string' || !COMMUNITY_PROGRESS_PLAN_IDS.has(value.planId)

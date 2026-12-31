@@ -1,3 +1,5 @@
+import { pickNtRounds } from "./ntRoundsCore.ts";
+
 const MAX_TEXT = 120;
 export const COMMUNITY_PROGRESS_SCHEMA_VERSION = 2;
 export const COMMUNITY_PROGRESS_SHARD_COUNT = 8;
@@ -23,6 +25,9 @@ export type CommunityProgressMember = {
   readingYear: number | null;
   yearCompletedRounds: number | null;
   lifetimeCompletedRounds: number | null;
+  ntRounds?: number;
+  ntRoundsYear?: number;
+  ntRoundsYearBase?: number;
   score: number;
   streak: number;
   lastReadDate: string | null;
@@ -117,6 +122,7 @@ export const projectCommunityProgressMember = (
     lifetimeCompletedRounds: Number.isSafeInteger(value.lifetimeCompletedRounds)
       ? Math.max(0, Number(value.lifetimeCompletedRounds))
       : null,
+    ...pickNtRounds(value),
     score: nonNegative(value.score),
     streak: nonNegative(value.streak),
     lastReadDate: optionalText(value.lastReadDate),

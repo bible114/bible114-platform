@@ -46,6 +46,9 @@ export const rosterSnapshotToMembers = (snapshot) => {
             readingYear: hasProgressIdentity ? (data.readingYear ?? null) : null,
             yearCompletedRounds: hasProgressIdentity ? (data.yearCompletedRounds ?? null) : null,
             lifetimeCompletedRounds: hasProgressIdentity ? (data.lifetimeCompletedRounds ?? null) : null,
+            ntRounds: hasProgressIdentity ? (data.ntRounds ?? null) : null,
+            ntRoundsYear: hasProgressIdentity ? (data.ntRoundsYear ?? null) : null,
+            ntRoundsYearBase: hasProgressIdentity ? (data.ntRoundsYearBase ?? null) : null,
             lastReadDate: hasProgressIdentity ? (data.lastReadDate || null) : null,
             recentReadDates: hasProgressIdentity && Array.isArray(data.recentReadDates)
                 ? data.recentReadDates

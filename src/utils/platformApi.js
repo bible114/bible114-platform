@@ -101,6 +101,8 @@ const COMPLETE_READ_RESPONSE_KEYS = new Set([
     'ok', 'action', 'requestId', 'alreadyCompleted', 'committed', 'calendarDate', 'result', 'state',
 ]);
 const COMPLETE_READ_STATE_KEYS = new Set(['user', 'rosters']);
+// 신약일독을 마친 적이 있는 사람에게만 오는 칸(3회 = 1독)
+export const NT_ROUNDS_KEYS = ['ntRounds', 'ntRoundsYear', 'ntRoundsYearBase'];
 const COMPLETE_READ_USER_KEYS = new Set([
     'currentDay', 'readCount', 'readingYear', 'yearCompletedRounds', 'lifetimeCompletedRounds',
     'score', 'talent', 'streak', 'maxStreak', 'lastReadDate',
@@ -116,7 +118,7 @@ const COMPLETE_READ_UPDATE_REQUIRED_KEYS = new Set([
 ]);
 const COMPLETE_READ_UPDATE_ALLOWED_KEYS = new Set([
     ...COMPLETE_READ_UPDATE_REQUIRED_KEYS, 'weeklyReadKey', 'weeklyReadCount',
-    'talent', 'secretShopUnlocked',
+    'talent', 'secretShopUnlocked', ...NT_ROUNDS_KEYS,
 ]);
 const COMPLETE_READ_SUMMARY_KEYS = new Set([
     'oldLevel', 'newLevel', 'scoreEarned', 'streakBonus', 'talentEarned', 'newStreak',
@@ -837,9 +839,27 @@ const normalizeReadDates = (value) => {
     return [...value];
 };
 
+// 신약 횟수 세 칸은 다 있거나 다 없어야 한다. 어긋나면 ntRounds가 null이다.
+export const splitNtRounds = (value) => {
+    if (!isResponseRecord(value)) return { ntRounds: null, rest: value };
+    const rest = { ...value };
+    const present = NT_ROUNDS_KEYS.filter(key => Object.prototype.hasOwnProperty.call(value, key));
+    present.forEach(key => delete rest[key]);
+    if (present.length === 0) return { ntRounds: {}, rest };
+    const valid = present.length === NT_ROUNDS_KEYS.length
+        && isSafeIntegerInRange(value.ntRounds, 1, Number.MAX_SAFE_INTEGER)
+        && isSafeIntegerInRange(value.ntRoundsYear, 0, 9999)
+        && isSafeIntegerInRange(value.ntRoundsYearBase, 0, value.ntRounds);
+    return {
+        ntRounds: valid ? Object.fromEntries(NT_ROUNDS_KEYS.map(key => [key, value[key]])) : null,
+        rest,
+    };
+};
+
 const normalizeReadStateUser = (value) => {
-    if (!(hasExactKeys(value, COMPLETE_READ_USER_KEYS)
-        || hasExactKeys(value, COMPLETE_READ_USER_WEEKLY_KEYS))
+    const { ntRounds, rest } = splitNtRounds(value);
+    if (!ntRounds || !(hasExactKeys(rest, COMPLETE_READ_USER_KEYS)
+        || hasExactKeys(rest, COMPLETE_READ_USER_WEEKLY_KEYS))
         || !isSafeIntegerInRange(value.currentDay, 1, 365)
         || !isSafeIntegerInRange(value.readCount, 1, Number.MAX_SAFE_INTEGER)
         || !isSafeIntegerInRange(value.readingYear, 2000, 9999)
@@ -867,6 +887,7 @@ const normalizeReadStateUser = (value) => {
         readingYear: value.readingYear,
         yearCompletedRounds: value.yearCompletedRounds,
         lifetimeCompletedRounds: value.lifetimeCompletedRounds,
+        ...ntRounds,
         score: value.score,
         talent: value.talent,
         streak: value.streak,
@@ -883,7 +904,8 @@ const normalizeReadStateUser = (value) => {
 };
 
 const normalizeReadUpdate = (value) => {
-    if (!hasRequiredAndAllowedKeys(
+    const { ntRounds } = splitNtRounds(value);
+    if (!ntRounds || !hasRequiredAndAllowedKeys(
         value,
         COMPLETE_READ_UPDATE_REQUIRED_KEYS,
         COMPLETE_READ_UPDATE_ALLOWED_KEYS,
@@ -917,6 +939,7 @@ const normalizeReadUpdate = (value) => {
         readingYear: value.readingYear,
         yearCompletedRounds: value.yearCompletedRounds,
         lifetimeCompletedRounds: value.lifetimeCompletedRounds,
+        ...ntRounds,
         score: value.score,
         streak: value.streak,
         maxStreak: value.maxStreak,
@@ -977,6 +1000,8 @@ const sameReadUpdateState = (update, stateUser) => (
             && update.weeklyReadCount === stateUser.weeklyReadCount))
     && (!Object.prototype.hasOwnProperty.call(update, 'talent')
         || update.talent === stateUser.talent)
+    && NT_ROUNDS_KEYS.every(key => !Object.prototype.hasOwnProperty.call(update, key)
+        || update[key] === stateUser[key])
     && (!Object.prototype.hasOwnProperty.call(update, 'secretShopUnlocked')
         || stateUser.secretShopUnlocked === true)
 );

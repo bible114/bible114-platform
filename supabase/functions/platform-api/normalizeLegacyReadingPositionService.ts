@@ -1,3 +1,4 @@
+import { pickNtRounds } from "./ntRoundsCore.ts";
 import { PlatformError } from "../_shared/errors.ts";
 import {
   beginTransaction,
@@ -67,6 +68,9 @@ type LegacyReadingUser = {
   readingYear?: unknown;
   yearCompletedRounds?: unknown;
   lifetimeCompletedRounds?: unknown;
+  ntRounds?: unknown;
+  ntRoundsYear?: unknown;
+  ntRoundsYearBase?: unknown;
   score?: unknown;
 };
 
@@ -609,6 +613,7 @@ const executeNormalization = async (
         user.lifetimeCompletedRounds,
         result.readCount - 1,
       ),
+      ...pickNtRounds(userDocument.data),
       score: user.score,
     };
     const userUpdate = {

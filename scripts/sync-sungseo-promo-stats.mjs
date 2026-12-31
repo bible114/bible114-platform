@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { getNtLifetimeDiscount } from '../src/utils/ntRounds.js';
 
 const SOURCE_PROJECT_ID = 'bible-sungseo';
 const SOURCE_API_KEY = 'AIzaSyAOMubppe1JZbBh0VBv7UIbZyY2S1RI9fw';
@@ -202,6 +203,12 @@ const maskedUpsertWrite = (documentPath, data, current) => ({
   updateMask: { fieldPaths: Object.keys(data) },
 });
 
+// 신약일독은 3회 = 1독(src/utils/ntRounds.js). 진도 일수는 읽은 날 그대로 센다.
+const completedReadings = data => Math.max(
+  safeCount(data.readCount, 1) - 1 - getNtLifetimeDiscount(data),
+  0,
+);
+
 const now = new Date();
 const today = legacyDateKst(now);
 let sourceMethod = 'summary/global';
@@ -231,7 +238,7 @@ if (sourceStatsOverride) {
   sourceStats = activeSourceUsers.reduce((stats, { data }) => {
     const readCount = Math.max(1, safeCount(data.readCount, 1));
     const currentDay = Math.min(365, Math.max(1, safeCount(data.currentDay, 1)));
-    stats.finished_total = safeAdd(stats.finished_total, readCount - 1, 'source finished_total');
+    stats.finished_total = safeAdd(stats.finished_total, completedReadings(data), 'source finished_total');
     stats.total_progress_days = safeAdd(
       stats.total_progress_days,
       ((readCount - 1) * 365) + (currentDay - 1),
@@ -369,7 +376,7 @@ const expectedStats = {
   ),
   finished_total: safeAdd(
     activeTargetUsers.reduce(
-      (sum, { data }) => safeAdd(sum, Math.max(safeCount(data.readCount, 1) - 1, 0), 'target finished_total'),
+      (sum, { data }) => safeAdd(sum, completedReadings(data), 'target finished_total'),
       0,
     ),
     addExternal('finished_total'),

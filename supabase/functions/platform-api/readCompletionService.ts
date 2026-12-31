@@ -1,3 +1,4 @@
+import { ntLifetimeDiscount, pickNtRounds } from "./ntRoundsCore.ts";
 import { PlatformError } from "../_shared/errors.ts";
 import {
   beginTransaction,
@@ -102,6 +103,9 @@ export type CompleteReadFreshState = {
     readingYear: number;
     yearCompletedRounds: number;
     lifetimeCompletedRounds: number;
+    ntRounds?: number;
+    ntRoundsYear?: number;
+    ntRoundsYearBase?: number;
     score: number;
     talent: number;
     streak: number;
@@ -480,6 +484,7 @@ const projectState = (
     readingYear: user.readingYear,
     yearCompletedRounds: user.yearCompletedRounds,
     lifetimeCompletedRounds: user.lifetimeCompletedRounds,
+    ...pickNtRounds(user),
     score: user.score,
     talent: user.talent,
     streak: user.streak,
@@ -549,6 +554,7 @@ const parseReadyResult = (value: unknown): ReadCompletionResult => {
       "ledger.lifetimeCompletedRounds",
       { fallback: Math.max(0, Number(update.readCount) - 1) },
     ),
+    ...pickNtRounds(update),
     score: requireSafeInteger(update.score, "ledger.score"),
     streak: requireSafeInteger(update.streak, "ledger.streak"),
     maxStreak: requireSafeInteger(update.maxStreak, "ledger.maxStreak"),
@@ -913,6 +919,7 @@ const executeCompleteRead = async (
       readingYear: result.updateData.readingYear,
       yearCompletedRounds: result.updateData.yearCompletedRounds,
       lifetimeCompletedRounds: result.updateData.lifetimeCompletedRounds,
+      ...pickNtRounds(result.updateData),
       score: result.updateData.score,
       streak: result.updateData.streak,
       lastReadDate: result.updateData.lastReadDate,
@@ -1020,14 +1027,17 @@ const executeCompleteRead = async (
           : 1;
         statsUpdate.today_date = calendarDate;
       }
-      if (result.summary.completedRound) {
+      // 신약일독은 3회째에만 누적 완독이 1 오른다.
+      const finishedReadings = Number(result.summary.completedRound) -
+        (ntLifetimeDiscount(nextUser) - ntLifetimeDiscount(user));
+      if (finishedReadings > 0) {
         statsUpdate.finished_total = safeAdd(
           requireSafeInteger(
             previous.finished_total,
             "platformStats.finished_total",
             { fallback: 0 },
           ),
-          1,
+          finishedReadings,
           "platformStats.finished_total",
         );
       }

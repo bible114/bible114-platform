@@ -614,6 +614,65 @@ Deno.test("같은 날 추가 읽기로 365일을 마치면 독자 수는 두고 
   );
 });
 
+Deno.test("2027년부터 신약일독은 세 번째에만 누적 완독이 오르고 명부에도 횟수를 남긴다", async () => {
+  const today = "Wed Jul 14 2027";
+  for (const before of [0, 1, 2]) {
+    const harness = createHarness({
+      [`users/${UID}`]: baseUser({
+        planId: "nt_new",
+        currentDay: 365,
+        readCount: before + 1,
+        readingYear: 2027,
+        yearCompletedRounds: before,
+        lifetimeCompletedRounds: before,
+        ...(before
+          ? { ntRounds: before, ntRoundsYear: 2027, ntRoundsYearBase: 0 }
+          : {}),
+        lastReadDate: today,
+        dailyAdvanceDate: today,
+        dailyAdvanceCount: 1,
+      }),
+      [`churches/extra-org/roster/${UID}`]: {
+        uid: UID,
+        departmentId: "adults",
+        talent: 0,
+      },
+      [`churches/base-org/settings/talentShop`]: v2Shop(),
+      [`churches/extra-org/settings/talentShop`]: v2Shop(),
+      "settings/platformStats": {
+        today_date: today,
+        readers_today: 8,
+        finished_total: 2,
+      },
+    });
+    const request = input({ cycle: before + 1, day: 365 });
+    const overrides = {
+      now: () => new Date("2027-07-14T12:00:00.000Z"),
+      getTodayLegacy: () => today,
+    };
+    const response = await completeReadTransaction(
+      SERVICE,
+      { uid: UID, anonymous: false },
+      request,
+      { ...harness.dependencies, ...overrides },
+    );
+    assert(response.state.user.ntRounds === before + 1, "state nt mismatch");
+    for (const path of [`users/${UID}`, `churches/extra-org/roster/${UID}`]) {
+      const stored = harness.state.get(path)!;
+      assertEquals(
+        [stored.ntRounds, stored.ntRoundsYear, stored.ntRoundsYearBase],
+        [before + 1, 2027, 0],
+        path,
+      );
+    }
+    assertEquals(
+      harness.state.get("settings/platformStats")?.finished_total,
+      before === 2 ? 3 : 2,
+      `finished_total ${before}`,
+    );
+  }
+});
+
 Deno.test("position mismatch는 ledger 없이 안전하게 rollback한다", async () => {
   const mismatch = createHarness({
     [`users/${UID}`]: baseUser({ currentDay: 11 }),

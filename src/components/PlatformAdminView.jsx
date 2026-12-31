@@ -9,6 +9,8 @@ import { adminPreviewDailyVideo, adminRenameChurch, adminSetChurchLifecycle, adm
 import { getDaysRead, getVideoDateKST, parseAndMapChapters, extractYouTubePlaylistId } from '../utils/helpers';
 import { invalidateChurchDirectoryCache, migrateChurchAccessSecrets } from '../utils/churchDirectory';
 import { migrateCredentialsIfNeeded } from '../utils/memberCredentials';
+import { getLifetimeCompletedRounds } from '../utils/annualReading.js';
+import { getNtProgressLabel } from '../utils/ntRounds.js';
 import { UNAFFILIATED_CHURCH_ID } from '../data/constants';
 import { PlatformPopupCard } from './PlatformPopupAd';
 
@@ -850,6 +852,7 @@ const PlatformAdminView = ({
                                                     .map(u => {
                                                         const readToday = u.lastReadDate === todayStr;
                                                         const rc = u.readCount || 1;
+                                                        const completed = getLifetimeCompletedRounds(u);
                                                         const totalDays = (rc - 1) * 365 + (u.currentDay || 1);
                                                         return (
                                                             <tr key={u.uid} className={`border-b hover:bg-slate-50 ${readToday ? 'bg-green-50' : ''}`}>
@@ -858,10 +861,10 @@ const PlatformAdminView = ({
                                                                 </td>
                                                                 <td className="px-3 py-2 text-xs text-slate-500">{u.subgroupId || '-'}</td>
                                                                 <td className="px-3 py-2 text-center">
-                                                                    {rc > 1 ? (
+                                                                    {completed > 0 ? (
                                                                         <div className="flex items-center justify-center gap-1">
                                                                             <span className="font-bold text-blue-600 text-xs">DAY {totalDays}</span>
-                                                                            <span className="px-1 py-0.5 bg-purple-500 text-white text-[9px] font-bold rounded-full">{rc - 1}독 완료</span>
+                                                                            <span className="px-1 py-0.5 bg-purple-500 text-white text-[9px] font-bold rounded-full">{completed}독 완료</span>
                                                                         </div>
                                                                     ) : <span className="font-bold text-blue-600 text-xs">DAY {u.currentDay || 1}</span>}
                                                                 </td>
@@ -1037,7 +1040,7 @@ const PlatformAdminView = ({
                                         });
                                         return sorted.map((u, idx) => {
                                             const readToday = u.lastReadDate === todayStr;
-                                            const rc = u.readCount || 1;
+                                            const completed = getLifetimeCompletedRounds(u);
                                             const totalDays = getDaysRead(u);
                                             const churchName = churches.find(c => c.id === u.churchId)?.name || u.churchName || '-';
                                             return (
@@ -1050,10 +1053,10 @@ const PlatformAdminView = ({
                                                         <span className="text-xs text-slate-400 block">{u.subgroupId || ''}</span>
                                                     </td>
                                                     <td className="px-3 py-3 text-center">
-                                                        {rc > 1 ? (
+                                                        {completed > 0 ? (
                                                             <div className="flex items-center justify-center gap-1">
                                                                 <span className="font-bold text-blue-600">DAY {totalDays}</span>
-                                                                <span className="px-1.5 py-0.5 bg-gradient-to-br from-purple-500 to-purple-700 text-white text-[10px] font-bold rounded-full">{rc - 1}독 완료</span>
+                                                                <span className="px-1.5 py-0.5 bg-gradient-to-br from-purple-500 to-purple-700 text-white text-[10px] font-bold rounded-full">{completed}독 완료</span>
                                                             </div>
                                                         ) : <span className="font-bold text-blue-600">DAY {u.currentDay || 1}</span>}
                                                     </td>
@@ -1639,7 +1642,7 @@ const PlatformAdminView = ({
                                 </div>
                                 <div>
                                     <p className="text-[11px] font-bold text-slate-500">회독</p>
-                                    <p className="mt-1 text-sm font-black text-slate-700">{editingUser.readCount || 1}독</p>
+                                    <p className="mt-1 text-sm font-black text-slate-700">{getLifetimeCompletedRounds(editingUser) + 1}독{getNtProgressLabel(editingUser) && ` · ${getNtProgressLabel(editingUser)}`}</p>
                                 </div>
                             </div>
                             <p className="mt-2 text-[11px] font-bold text-slate-500">읽기 진도와 회독은 서버 읽기 원장에서만 변경됩니다.</p>

@@ -29,6 +29,7 @@ const toNonNegativeInteger = (value) => {
 const CompletionCelebration = ({
     completedRound,
     newReadCount,
+    ntProgress = '',
     talentEarned,
     quizTalentEarned,
     totalTalent,
@@ -99,11 +100,15 @@ const CompletionCelebration = ({
 
                     <p className="mb-2 text-sm font-black tracking-widest text-orange-500">성경 통독을 축하합니다</p>
                     <h2 id="completion-celebration-title" className="text-4xl font-black text-slate-800">
-                        {requiresNextPlan ? `${toPositiveInteger(totalDays, 60)}일 성경 통독 완주!` : `올해 ${round}독 완주!`}
+                        {requiresNextPlan
+                            ? `${toPositiveInteger(totalDays, 60)}일 성경 통독 완주!`
+                            : (ntProgress ? '신약일독 완주!' : `올해 ${round}독 완주!`)}
                     </h2>
                     <p className="mt-4 text-lg font-bold text-slate-600">
                         {requiresNextPlan ? (
                             <span className="text-purple-600">다음 읽기 계획을 선택해 주세요</span>
+                        ) : ntProgress ? (
+                            <><span className="text-purple-600">{ntProgress}</span> · 세 번 읽으면 1독이에요</>
                         ) : (
                             <><span className="text-purple-600">올해 {nextRound}독</span>을 시작합니다</>
                         )}

@@ -1,3 +1,5 @@
+import { advanceNtRounds } from "./ntRoundsCore.ts";
+
 const DEFAULT_DAYS_PER_CYCLE = 365;
 const READABLE_DAYS_PER_CYCLE = 60;
 const READABLE_PLAN_IDS = new Set(["readable_revised", "readable_new"]);
@@ -40,6 +42,9 @@ export type StoredReadUser = {
   readingYear?: unknown;
   yearCompletedRounds?: unknown;
   lifetimeCompletedRounds?: unknown;
+  ntRounds?: unknown;
+  ntRoundsYear?: unknown;
+  ntRoundsYearBase?: unknown;
   dailyAdvanceDate?: unknown;
   dailyAdvanceCount?: unknown;
   weeklyReadKey?: unknown;
@@ -68,6 +73,9 @@ export type ReadCompletionUpdate = {
   readingYear: number;
   yearCompletedRounds: number;
   lifetimeCompletedRounds: number;
+  ntRounds?: number;
+  ntRoundsYear?: number;
+  ntRoundsYearBase?: number;
   score: number;
   streak: number;
   maxStreak: number;
@@ -309,6 +317,12 @@ export const calculateReadCompletion = (
       todayTimestamp,
     ),
   };
+  if (completedRound) {
+    Object.assign(
+      updateData,
+      advanceNtRounds(user, new Date(todayTimestamp).getUTCFullYear()),
+    );
+  }
   if (directCanEarnTalent) {
     updateData.talent = finiteNumber(user.talent) + talentEarned;
   }
