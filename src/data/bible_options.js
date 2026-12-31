@@ -1,7 +1,7 @@
 // 플랜 타입 (대분류)
 export const PLAN_TYPES = [
     { id: '1year', title: '일년 일독', desc: '1년에 성경 1독을 합니다.' },
-    { id: 'nt', title: '신약 일독', desc: '1년 동안 신약 1독을 합니다.' },
+    { id: 'nt', title: '신약 일독', desc: '1년 동안 신약을 한 번 읽습니다.', note: '신약일독은 3회 읽으면 1독이 됩니다.' },
     {
         id: 'readable',
         title: '60일간 연대순으로 성경읽기(어! 성경이 읽어지네)',

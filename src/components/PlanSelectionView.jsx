@@ -63,6 +63,7 @@ const PlanSelectionView = ({
                             className="w-full bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-500 hover:bg-blue-50 transition-all text-left">
                             <div className="font-bold text-slate-800 text-lg mb-1">{type.title}</div>
                             <div className="text-xs text-slate-400">{type.desc}</div>
+                            {type.note && <div className="mt-2 text-sm font-bold text-blue-700 break-keep">{type.note}</div>}
                         </button>
                     ))}
                 </div>
@@ -84,6 +85,7 @@ const PlanSelectionView = ({
                     </button>
                     <div className="text-center mb-6">
                         <h2 className="text-xl font-bold text-slate-800">{planTypeData?.title} 버전 선택</h2>
+                        {planTypeData?.note && <p className="mt-2 text-sm font-bold text-blue-700 break-keep">{planTypeData.note}</p>}
                         <div className="bg-yellow-50 text-yellow-800 text-xs font-bold p-2 rounded-lg mt-2 break-keep">
                             {selectedPlanType === 'readable'
                                 ? '📢 선택한 번역으로 60일간 읽습니다. 60일 완독 후 다음 읽기 계획을 선택할 수 있습니다.'

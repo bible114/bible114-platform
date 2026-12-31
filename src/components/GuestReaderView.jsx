@@ -48,6 +48,7 @@ const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupCl
                 options.push({
                     planId: `${plan.id}_${version.id}`,
                     planTitle: plan.title,
+                    optionTitle: plan.id === 'nt' ? `${plan.title}(3회 읽으면 1독)` : plan.title,
                     versionName: version.name,
                 });
             });
@@ -154,7 +155,7 @@ const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupCl
                             <option value="" disabled>다음 계획 선택</option>
                             {versionOptions.map(option => (
                                 <option key={option.planId} value={option.planId}>
-                                    {option.planTitle} · {option.versionName}
+                                    {option.optionTitle} · {option.versionName}
                                 </option>
                             ))}
                         </select>
@@ -209,7 +210,7 @@ const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupCl
                         >
                             {versionOptions.map(opt => (
                                 <option key={opt.planId} value={opt.planId}>
-                                    {opt.planTitle} · {opt.versionName}
+                                    {opt.optionTitle} · {opt.versionName}
                                 </option>
                             ))}
                         </select>
