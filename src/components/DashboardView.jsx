@@ -450,7 +450,7 @@ const DashboardView = ({
         const departmentEntry = DEFAULT_DEPARTMENTS.find(c => c.id === commId);
         const commName = departmentEntry ? departmentEntry.name : null;
         const deptTop = allRacersSorted.find(r => belongsToDepartment(r, commId));
-        if (deptTop) {
+        if (deptTop && deptTop.day > 0) {
             departmentChampions[deptTop.uid] = commName || (commId === 'senior' ? '장년부' : commId);
             deptChampionsList.push(deptTop);
         }

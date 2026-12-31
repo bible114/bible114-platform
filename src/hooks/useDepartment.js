@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { db } from '../utils/firebase';
 import { UNAFFILIATED_CHURCH_ID } from '../data/constants';
+import { resetPastYearProgress } from '../utils/annualReading.js';
 
 export const useDepartment = currentUser => {
     const [subgroupStats, setSubgroupStats] = useState({});
@@ -23,7 +24,7 @@ export const useDepartment = currentUser => {
                 expectedUid: currentUser?.uid,
                 timeoutMs: 30_000,
             });
-            return response.members;
+            return response.members.map(member => resetPastYearProgress(member));
         } catch (apiError) {
             // users 문서에는 생년월일·이메일 등 진행판에 필요 없는 개인정보가 함께
             // 있으므로 일반 회원 화면은 직접 users/roster 조회로 복구하지 않는다.

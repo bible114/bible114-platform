@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { auth } from '../utils/firebase';
 import { ACHIEVEMENTS } from '../data/achievements';
-import { completeRead, moveReadingDate, restartReading, syncAchievements } from '../utils/platformApi';
+import { completeRead, moveReadingDate, normalizeLegacyReadingPosition, restartReading, syncAchievements } from '../utils/platformApi';
 import {
     isLatestCanonicalUserState,
     loadCanonicalUserStateFromServer,
@@ -12,6 +12,7 @@ import {
     getOrCreateRestartActivityRequest,
 } from '../utils/userActivityRequests';
 import { withAsyncTimeout } from '../utils/asyncTimeout';
+import { isPastReadingYear } from '../utils/annualReading.js';
 
 const TALENT_STREAK_MILESTONE_BONUSES = Object.freeze({
     7: 6, 30: 10, 60: 15, 90: 20, 120: 20, 180: 25, 270: 30, 365: 40,
@@ -89,6 +90,40 @@ export const useUserBibleActions = (
         return freshUser;
     }, [setCurrentUser]);
 
+    // 앱을 켜 둔 채 해가 바뀌면 다시 접속하지 않아도 서버에서 새해 기록을 준비하고 화면을 맞춘다.
+    // 준비하지 않으면 서버가 새해 첫 읽기를 받지 않는다.
+    const newYearSyncRef = useRef(null);
+    const syncNewYear = useCallback(() => {
+        const user = currentUserRef.current;
+        if (!user?.uid || user.role === 'guest' || !isPastReadingYear(user)) return Promise.resolve(false);
+        if (!newYearSyncRef.current) {
+            newYearSyncRef.current = (async () => {
+                await normalizeLegacyReadingPosition({ expectedUid: user.uid });
+                const freshUser = await syncLatestUser(user.uid);
+                if (!freshUser || isPastReadingYear(freshUser)) return false;
+                setViewingDay(freshUser.currentDay);
+                requestCommunityRefresh?.();
+                setBonusToast(`새해가 되어 DAY ${freshUser.currentDay}부터 새로 시작해요.`);
+                setTimeout(() => setBonusToast(null), 5000);
+                return true;
+            })().finally(() => { newYearSyncRef.current = null; });
+        }
+        return newYearSyncRef.current;
+    }, [syncLatestUser, setViewingDay, requestCommunityRefresh]);
+
+    useEffect(() => {
+        const check = () => {
+            if (document.visibilityState !== 'visible' || readSubmittingRef.current) return;
+            syncNewYear().catch(error => console.error('새해 기록 준비 실패:', error));
+        };
+        const timer = setInterval(check, 60_000);
+        document.addEventListener('visibilitychange', check);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', check);
+        };
+    }, [syncNewYear]);
+
     const releaseReadSubmission = useCallback((submissionToken) => {
         if (readSubmissionTokenRef.current !== submissionToken) return;
         readSubmittingRef.current = false;
@@ -152,6 +187,16 @@ export const useUserBibleActions = (
     const handleRead = useCallback(async () => {
         const requestStartUser = currentUserRef.current;
         if (readSubmittingRef.current || !requestStartUser?.uid) return;
+        if (isPastReadingYear(requestStartUser)) {
+            try {
+                await syncNewYear();
+            } catch (error) {
+                console.error('새해 기록 준비 실패:', error);
+                setBonusToast('새해 기록을 준비하지 못했습니다. 잠시 후 다시 눌러주세요.');
+                setTimeout(() => setBonusToast(null), 4000);
+            }
+            return;
+        }
         const requestedDay = viewingDay || requestStartUser.currentDay || 1;
         const currentProgressDay = requestStartUser.currentDay || 1;
         if (Number(requestedDay) !== Number(currentProgressDay)) {
@@ -359,6 +404,7 @@ export const useUserBibleActions = (
         }
     }, [
         viewingDay,
+        syncNewYear,
         syncLatestUser,
         setViewingDay,
         checkAchievements,
