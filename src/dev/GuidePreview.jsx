@@ -4,12 +4,16 @@ import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import BibleReader from '../components/dashboard/BibleReader';
 import NtNoticeModal from '../components/modals/NtNoticeModal';
+import CertificateNotice from '../components/CertificateNotice';
 import '../index.css';
 
 const qs = new URLSearchParams(window.location.search);
 const day = Number(qs.get('day') || 21);
 const planId = qs.get('plan') || '1year_revised';
 const textBase = qs.get('text') || '/bible-cache';
+
+// &mock={"name":"확인","readCount":3} 로 완독 증서에 쓸 모의 기록을 덧씌운다.
+const mock = JSON.parse(qs.get('mock') || '{}');
 
 const Preview = () => {
     const [fontSize, setFontSize] = useState(Number(qs.get('fs') || 18));
@@ -27,6 +31,7 @@ const Preview = () => {
         <div className="max-w-5xl mx-auto w-full mt-4">
             <NtNoticeModal currentUser={currentUser} />
             <main className="px-4 space-y-6">
+                <CertificateNotice currentUser={{ ...currentUser, ...mock }} />
                 <BibleReader
                     verseData={verseData}
                     viewingDay={viewingDay}

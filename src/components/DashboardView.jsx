@@ -19,6 +19,7 @@ import {
 
 // Modals
 import NtNoticeModal from './modals/NtNoticeModal';
+import CertificateNotice from './CertificateNotice';
 import {
     ScoreInfoModal,
     ReadingGuideModal,
@@ -703,6 +704,8 @@ const DashboardView = ({
                             교회 소식 보기
                         </button>
                     )}
+
+                    <CertificateNotice currentUser={currentUser} />
 
                     <BibleReader
                         verseData={verseData}
