@@ -5,7 +5,7 @@ import { useBibleContent } from '../hooks/useBibleContent';
 import { useTTS } from '../hooks/useTTS';
 import { changeGuestPlan, recordGuestRead } from '../utils/guestStorage';
 import { scheduleScrollIntoView } from '../utils/readingFlowScroll';
-import { DailyVideoCard, BibleReader, QuizLevelToggle, HomeScreenHelpBanner } from './dashboard';
+import { DailyVideoCard, BibleReader, GuestQuizCard, HomeScreenHelpBanner } from './dashboard';
 
 const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupClick }) => {
     const { verseData, viewingDay, setViewingDay, loadContent } = useBibleContent(currentUser);
@@ -249,14 +249,8 @@ const GuestReaderView = ({ currentUser, setCurrentUser, handleLogout, onSignupCl
                     completionNoteShort="기록은 이 기기에만 저장돼요"
                 />
 
-                {currentPlanId.startsWith('nt_') && (
-                    <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                            <p className="text-sm font-bold text-slate-600">퀴즈 난이도</p>
-                            <p className="text-sm text-slate-500">선택한 난이도는 이 기기에 저장돼요.</p>
-                        </div>
-                        <QuizLevelToggle currentUser={currentUser} setCurrentUser={setCurrentUser} />
-                    </div>
+                {viewingDay !== null && (
+                    <GuestQuizCard currentUser={currentUser} setCurrentUser={setCurrentUser} viewingDay={viewingDay} />
                 )}
 
                 <DailyVideoCard currentUser={currentUser} />

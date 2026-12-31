@@ -24,7 +24,21 @@ const DEFAULT_GUEST_STATE = {
     videoType: 'adult',
     dailyVideoCollapsed: false,
     quizLevel: null,
+    quizProgress: {},
     migratedAt: null,
+};
+
+// 퀴즈 답은 최근 것만 남긴다(문자 키라 넣은 순서가 유지된다).
+const GUEST_QUIZ_HISTORY_LIMIT = 60;
+const normalizeQuizProgress = (value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    return Object.fromEntries(Object.entries(value)
+        .filter(([, item]) => item && typeof item === 'object')
+        .slice(-GUEST_QUIZ_HISTORY_LIMIT)
+        .map(([key, item]) => [key, {
+            attempts: Math.min(2, Math.max(0, parseInt(item.attempts, 10) || 0)),
+            solved: item.solved === true,
+        }]));
 };
 
 const normalizeGuestState = (raw) => {
@@ -41,6 +55,7 @@ const normalizeGuestState = (raw) => {
         videoType: raw?.videoType === 'kids' ? 'kids' : 'adult',
         dailyVideoCollapsed: raw?.dailyVideoCollapsed === true,
         quizLevel: ['standard', 'easy'].includes(raw?.quizLevel) ? raw.quizLevel : null,
+        quizProgress: normalizeQuizProgress(raw?.quizProgress),
     };
 };
 
@@ -76,6 +91,19 @@ export const saveGuestState = (partial) => {
         ...(partial && typeof partial === 'object' ? partial : {}),
     });
     writeGuestState(next);
+    return next;
+};
+
+export const getGuestQuizKey = (planId, level, day) => `${planId}_${level}_d${day}`;
+
+// 게스트 퀴즈는 한 문제에 두 번까지 답한다. 끝난 문제는 다시 세지 않는다.
+export const recordGuestQuizAnswer = (key, isCorrect) => {
+    const { quizProgress } = getGuestState();
+    const previous = quizProgress[key] || { attempts: 0, solved: false };
+    if (previous.solved || previous.attempts >= 2) return previous;
+    const next = { attempts: previous.attempts + 1, solved: isCorrect === true };
+    const { [key]: _previous, ...others } = quizProgress;
+    saveGuestState({ quizProgress: { ...others, [key]: next } });
     return next;
 };
 
@@ -125,6 +153,8 @@ export const recordGuestRead = (viewingDay) => {
         streak,
         lastReadDate: today,
         readDates,
+        // 한 바퀴를 마치면 다음 바퀴에서 같은 날 퀴즈를 다시 풀 수 있게 비운다.
+        ...(progressDay >= totalDays ? { quizProgress: {} } : {}),
     });
     return {
         ...next,

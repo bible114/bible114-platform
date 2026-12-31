@@ -125,7 +125,7 @@ const resolveQuizKey = async (quizKey, currentUser, viewingDay) => {
     };
 };
 
-const buildDayQuiz = async (currentUser, viewingDay) => {
+export const buildDayQuiz = async (currentUser, viewingDay) => {
     const range = getReadingRangeForDay(currentUser, viewingDay);
     const planType = String(currentUser?.planId || '').split('_')[0];
     if (planType === 'nt' && getQuizLevel(currentUser) === 'easy') {

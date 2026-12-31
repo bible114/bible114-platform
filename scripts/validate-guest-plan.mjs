@@ -40,7 +40,7 @@ const check = (label, run) => {
 };
 
 try {
-    const { getGuestState, changeGuestPlan, recordGuestRead } = await server.ssrLoadModule('/src/utils/guestStorage.js');
+    const { getGuestState, changeGuestPlan, recordGuestRead, getGuestQuizKey, recordGuestQuizAnswer } = await server.ssrLoadModule('/src/utils/guestStorage.js');
     const setToday = (...date) => {
         mock.timers.reset();
         mock.timers.enable({ apis: ['Date'], now: new Date(...date) });
@@ -108,6 +108,34 @@ try {
         const shownDay = getGuestState().currentDay;
         setToday(2026, 5, 11, 0, 5);
         assert.equal(recordGuestRead(shownDay).currentDay, shownDay + 1);
+    });
+    check('게스트 퀴즈: 두 번까지 답하고, 맞히면 끝, 난이도·날짜마다 따로 남는다', () => {
+        setToday(2026, 11, 31, 9);
+        seed(null);
+        const key = getGuestQuizKey('nt_revised', 'standard', 365);
+        assert.deepEqual(recordGuestQuizAnswer(key, false), { attempts: 1, solved: false });
+        assert.deepEqual(recordGuestQuizAnswer(key, true), { attempts: 2, solved: true });
+        assert.deepEqual(recordGuestQuizAnswer(key, false), { attempts: 2, solved: true }, '끝난 문제는 그대로');
+        const easyKey = getGuestQuizKey('nt_revised', 'easy', 365);
+        recordGuestQuizAnswer(easyKey, false);
+        assert.deepEqual(recordGuestQuizAnswer(easyKey, false), { attempts: 2, solved: false });
+        assert.deepEqual(recordGuestQuizAnswer(easyKey, true), { attempts: 2, solved: false }, '세 번째 답은 세지 않음');
+        assert.deepEqual(Object.keys(getGuestState().quizProgress), [key, easyKey], '새로고침');
+    });
+
+    check('게스트 퀴즈: 읽기 완료 뒤에도 남고, 한 바퀴를 마치면 비우고, 60개까지만 둔다', () => {
+        setToday(2026, 11, 29, 9);
+        seed(null);
+        for (let day = 1; day <= 70; day += 1) recordGuestQuizAnswer(getGuestQuizKey('1year_revised', 'standard', day), true);
+        assert.equal(Object.keys(getGuestState().quizProgress).length, 60);
+        assert.equal(getGuestState().quizProgress[getGuestQuizKey('1year_revised', 'standard', 70)].solved, true);
+        recordGuestRead(363);
+        assert.equal(Object.keys(getGuestState().quizProgress).length, 60);
+        seed({ planId: '1year_revised', currentDay: 365, lastReadDate: new Date(2026, 11, 28).toDateString(), quizProgress: { a: { attempts: 1, solved: true } } });
+        recordGuestRead(365);
+        assert.deepEqual(getGuestState().quizProgress, {});
+        seed({ quizProgress: 'broken' });
+        assert.deepEqual(getGuestState().quizProgress, {});
     });
 } finally {
     mock.timers.reset();

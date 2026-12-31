@@ -79,7 +79,8 @@ assert.match(app, /const handleGuestSignupStart = async \(\)[\s\S]*await auth\.s
 
 assert.match(guest, /가입하고 저장/);
 assert.match(guest, /읽는 순서와 성경 번역 선택/);
-assert.match(guest, /flex-col items-stretch[\s\S]*sm:flex-row/);
+const guestQuiz = fs.readFileSync(new URL('../src/components/dashboard/GuestQuizCard.jsx', import.meta.url), 'utf8');
+assert.match(guestQuiz, /grid-cols-1 gap-2 sm:grid-cols-2[\s\S]*min-h-12[\s\S]*정답 확인/);
 // 계획 고르기는 한 줄 단추 모양 위에 select를 겹친다(2026-12-29 본문 먼저 보이기).
 assert.match(guest, /relative flex min-h-11[\s\S]*aria-label="읽는 순서와 성경 번역 선택"[\s\S]*absolute -inset-px cursor-pointer/);
 assert.doesNotMatch(guest, /className="bg-emerald-600[^\n]*text-xs/);
