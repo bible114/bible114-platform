@@ -40,4 +40,18 @@ const readHistory = async () => { reads += 1; return records; };
 const first = await loadCertificate(user, { storage, readHistory });
 assert.deepEqual(await loadCertificate({ ...user, planId: 'nt_revised' }, { storage, readHistory }), first);
 assert.equal(reads, 1);
+
+// 교회 이름을 아직 못 받은 개인 계정: 임시 이름을 찍지 않고 직접 읽으며, 못 읽으면 저장하지 않고 다시 만들게 한다.
+const names = [];
+const readChurchName = async id => { names.push(id); return '예시교회'; };
+const personal = { ...user, accountType: 'personal', primaryOrgId: 'c' };
+for (const [uid, patch] of [['p1', { churchName: '참여 공동체' }], ['p2', { churchId: null, churchName: null }], ['p6', { churchName: 'c' }]]) {
+    assert.equal((await loadCertificate({ ...personal, ...patch, uid }, { storage, readHistory, readChurchName })).group, '예시교회');
+}
+assert.deepEqual(names, ['c', 'c', 'c']);
+await loadCertificate({ ...personal, uid: 'p3' }, { storage, readHistory, readChurchName });
+assert.equal((await loadCertificate({ ...personal, uid: 'p4', primaryOrgId: null, churchId: null, churchName: null }, { storage, readHistory, readChurchName })).group, '');
+assert.equal(names.length, 3);
+await assert.rejects(loadCertificate({ ...personal, uid: 'p5', churchName: '참여 공동체' }, { storage, readHistory, readChurchName: async () => { throw new Error('offline'); } }));
+assert.equal(store.has('b114_certificate_2026_p5'), false);
 console.log('✅ 완독 증서: 2027년 1월에만, 2026년 독수와 기록으로');

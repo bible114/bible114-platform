@@ -65,6 +65,19 @@ export const mergeHistory = (records, legacy) => {
     return [...records, ...(Array.isArray(legacy) ? legacy : []).filter(item => !known.has(dateKey(item)))];
 };
 
+// 개인 계정은 로그인 직후 교회 이름이 비었거나 임시 이름('참여 공동체', 교회 번호)일 수 있다. 그때는 증서에 쓸 이름을 직접 읽는다.
+export const getPendingChurchId = (user) => {
+    const named = user.churchId && user.churchName && !['참여 공동체', user.churchId].includes(user.churchName);
+    if (user.accountType !== 'personal' || named) return '';
+    return user.churchId || user.primaryOrgId || '';
+};
+
+const fetchChurchName = async (churchId) => {
+    const { db } = await import('./firebase.js');
+    const snapshot = await db.collection('churches').doc(churchId).get();
+    return (snapshot.exists && snapshot.data().name) || '';
+};
+
 const fetchHistory = async (uid) => {
     const { db } = await import('./firebase.js');
     const snapshot = await db.collection('users').doc(uid).collection('history').get();
@@ -72,13 +85,16 @@ const fetchHistory = async (uid) => {
 };
 
 // 처음 만든 증서를 이 기기에 남긴다. 기록을 다시 읽지 않고, 1월에 계획을 바꿔도 지난해 증서는 그대로다.
-export const loadCertificate = async (user, { storage = globalThis.localStorage, readHistory = fetchHistory } = {}) => {
+export const loadCertificate = async (user, { storage = globalThis.localStorage, readHistory = fetchHistory, readChurchName = fetchChurchName } = {}) => {
     const key = `b114_certificate_${CERTIFICATE_YEAR}_${user.uid}`;
     try {
         const saved = JSON.parse(storage.getItem(key));
         if (saved && saved.rounds === getCertificateRounds(user)) return saved;
     } catch { /* 저장된 것이 없거나 읽을 수 없으면 새로 만든다 */ }
-    const cert = buildCertificate(user, mergeHistory(await readHistory(user.uid), user.readHistory));
+    const pendingId = getPendingChurchId(user);
+    const [records, pendingName] = await Promise.all([readHistory(user.uid), pendingId ? readChurchName(pendingId) : '']);
+    const owner = pendingId ? { ...user, churchId: pendingId, churchName: pendingName } : user;
+    const cert = buildCertificate(owner, mergeHistory(records, user.readHistory));
     try { storage.setItem(key, JSON.stringify(cert)); } catch { /* 저장이 막혀도 증서는 보인다 */ }
     return cert;
 };
