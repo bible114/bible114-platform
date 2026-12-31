@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import BibleReader from '../components/dashboard/BibleReader';
+import NtNoticeModal from '../components/modals/NtNoticeModal';
 import '../index.css';
 
 const qs = new URLSearchParams(window.location.search);
@@ -24,6 +25,7 @@ const Preview = () => {
     const currentUser = { uid: 'preview', name: '확인', planId, currentDay: viewingDay, dayOffset: 0, readCount: 1 };
     return (
         <div className="max-w-5xl mx-auto w-full mt-4">
+            <NtNoticeModal currentUser={currentUser} />
             <main className="px-4 space-y-6">
                 <BibleReader
                     verseData={verseData}

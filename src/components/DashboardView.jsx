@@ -18,6 +18,7 @@ import {
 } from '../utils/readingFlowScroll';
 
 // Modals
+import NtNoticeModal from './modals/NtNoticeModal';
 import {
     ScoreInfoModal,
     ReadingGuideModal,
@@ -546,6 +547,7 @@ const DashboardView = ({
             )}
 
             {/* Modals */}
+            <NtNoticeModal currentUser={currentUser} />
             <ScoreInfoModal show={showScoreInfo} onClose={() => setShowScoreInfo(false)} myLevel={myLevel} score={score} />
             <ReadingGuideModal show={showReadingGuide} onClose={() => setShowReadingGuide(false)} mode="guide" planId={currentUser?.planId} />
             <ReadingGuideModal show={showFaq} onClose={() => setShowFaq(false)} mode="faq" />
