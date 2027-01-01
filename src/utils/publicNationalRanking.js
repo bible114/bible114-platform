@@ -100,14 +100,14 @@ const normalizeRaceEntry = entry => {
     return { rank, churchName, maskedName, days };
 };
 
-// 50위 밖 선두들: 등수는 50보다 크고, 앞선 순서대로여야 한다. 하나라도 이상하면 모두 버린다.
+// 50명 밖 선두들: 앞선 순서대로여야 한다. 동점이 많으면 51번째 분도 20위일 수 있어 등수 크기는 보지 않는다. 하나라도 이상하면 모두 버린다.
 export const normalizeNationalRaceLeaders = value => {
     if (!Array.isArray(value) || value.length > NATIONAL_RACE_LEADER_LIMIT) return [];
     const normalized = [];
     for (const entry of value) {
         const row = normalizeRaceEntry(entry);
         const previous = normalized.at(-1);
-        if (!row || row.rank <= PUBLIC_NATIONAL_RANKING_LIMIT
+        if (!row
             || (previous && (previous.days < row.days || previous.rank > row.rank))) return [];
         normalized.push(row);
     }

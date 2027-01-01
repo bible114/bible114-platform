@@ -105,7 +105,7 @@ const row = (rank, churchName, maskedName, days) => ({ rank, churchName, maskedN
 const leaders = [row(61, PERSONAL_MEMBER_NAME, '혼＊일', 29), row(62, '나교회', '나＊두', 19)];
 assert.deepEqual(normalizeNationalRaceLeaders(leaders), leaders, '50위 밖 교회 선두(개인회원 포함)를 받아야 합니다.');
 assert.deepEqual(normalizeNationalRaceLeaders([row(62, '나교회', '나둘째', 19)]), [], '가리지 않은 이름은 레이스에서도 거부해야 합니다.');
-assert.deepEqual(normalizeNationalRaceLeaders([row(3, '나교회', '나＊두', 19)]), [], '선두는 50위 밖이어야 합니다.');
+assert.deepEqual(normalizeNationalRaceLeaders([row(20, '나교회', '나＊두', 1)]), [row(20, '나교회', '나＊두', 1)], '동점이 많아 51번째 분이 20위여도 받아야 합니다(2027-01-01 실제로 1일 25명 동점).');
 assert.deepEqual(normalizeNationalRaceLeaders([leaders[1], leaders[0]]), [], '선두는 앞선 순서여야 합니다.');
 assert.deepEqual(normalizeNationalRaceMe(row(63, '나교회', '나＊째', 18)), row(63, '나교회', '나＊째', 18), '50위 밖 나도 진짜 등수로 받습니다.');
 assert.equal(normalizeNationalRaceMe(row(63, '나교회', '나둘째', 18)), null, '가리지 않은 내 이름은 거부해야 합니다.');
