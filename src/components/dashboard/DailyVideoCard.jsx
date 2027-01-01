@@ -54,7 +54,6 @@ const DailyVideoCard = ({ currentUser }) => {
     const [video, setVideo] = useState(undefined); // undefined: 로딩중, null: 표시할 영상 없음
     const [mode, setMode] = useState('adult');
     const [playing, setPlaying] = useState(false);
-    const [startSec, setStartSec] = useState(0);
     const [dateKey, setDateKey] = useState(getVideoDateKST());
     const carriedResolveRef = useRef(null);
 
@@ -115,7 +114,6 @@ const DailyVideoCard = ({ currentUser }) => {
 
         setVideo(carriedResult ? carriedVideo : undefined);
         setPlaying(false);
-        setStartSec(0);
 
         const docRef = db.collection('dailyVideos').doc(dateKey);
 
@@ -486,22 +484,16 @@ const DailyVideoCard = ({ currentUser }) => {
     const activeOption = playing ? options.find(option => option.mode === mode) : null;
 
     const handleListen = (option) => {
-        const chapters = Array.isArray(option.entry.chapters) ? option.entry.chapters : [];
-        const commentary = chapters.find(ch => ch?.label === '해설');
-        setStartSec(commentary?.sec > 0 ? commentary.sec : 0);
         setMode(option.mode);
         setPlaying(true);
     };
 
     const handleStop = () => {
         setPlaying(false);
-        setStartSec(0);
     };
 
-    const embedSrc = (videoId, sec) => {
-        const base = `https://www.youtube.com/embed/${videoId}?enablejsapi=1&autoplay=1&playsinline=1`;
-        return sec ? `${base}&start=${sec}` : base;
-    };
+    // 해설 자리로 건너뛰지 않고 영상 처음부터 들려준다(2027-01-01 목사님).
+    const embedSrc = (videoId) => `https://www.youtube.com/embed/${videoId}?enablejsapi=1&autoplay=1&playsinline=1`;
 
     return (
         <section id="tut-daily-video" className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm" aria-label="매일성경 묵상해설">
@@ -529,9 +521,9 @@ const DailyVideoCard = ({ currentUser }) => {
                     <div className="space-y-3 pt-1">
                         <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-900">
                             <iframe
-                                key={`${activeOption.mode}-${startSec}`}
+                                key={activeOption.mode}
                                 className="absolute inset-0 h-full w-full"
-                                src={embedSrc(activeOption.videoId, startSec)}
+                                src={embedSrc(activeOption.videoId)}
                                 title={activeOption.label}
                                 frameBorder="0"
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
