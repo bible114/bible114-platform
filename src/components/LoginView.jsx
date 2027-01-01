@@ -94,7 +94,6 @@ const LoginView = ({
     });
     const [statsLoading, setStatsLoading] = useState(true);
     const [nationalRanking, setNationalRanking] = useState([]);
-    const [showRanking, setShowRanking] = useState(false);
 
     useEffect(() => {
         if (!db) {
@@ -1237,15 +1236,12 @@ const LoginView = ({
                 </dl>
                 <div className="mt-4 flex flex-wrap gap-x-7 text-[17px] font-semibold">
                     <IntroVideoCard />
-                    {nationalRanking.length > 0 && (
-                        <button type="button" onClick={() => setShowRanking(value => !value)} aria-expanded={showRanking} aria-controls="national-ranking-panel" className={textLinkCls}>
-                            {showRanking ? '통독 순위 닫기' : '통독 순위 보기'}
-                        </button>
-                    )}
                 </div>
-                <div id="national-ranking-panel" hidden={!showRanking} className="mt-5">
-                    {showRanking && <NationalReadingRanking entries={nationalRanking} />}
-                </div>
+                {nationalRanking.length > 0 && (
+                    <div className="mt-5">
+                        <NationalReadingRanking entries={nationalRanking} />
+                    </div>
+                )}
             </section>
 
             <section aria-labelledby="community-title" className="border-t border-hairline bg-cream-card">

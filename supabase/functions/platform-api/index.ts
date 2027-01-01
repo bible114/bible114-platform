@@ -123,6 +123,7 @@ import {
   getReadingCalendar,
 } from "./communityProgressService.ts";
 import { legacyCommunityProgressMember } from "./communityProgressCore.ts";
+import { getNationalRanking } from "./nationalRankingService.ts";
 import {
   decideRecordLink,
   getRecordLinkStatus,
@@ -765,6 +766,16 @@ Deno.serve(async (request) => {
         requestId: parsed.requestId,
         ...result,
         members,
+      });
+    }
+
+    if (parsed.action === "getNationalRanking") {
+      const result = await getNationalRanking(service, verifiedUser);
+      return jsonResponse(origin, 200, {
+        ok: true,
+        action: parsed.action,
+        requestId: parsed.requestId,
+        ...result,
       });
     }
 

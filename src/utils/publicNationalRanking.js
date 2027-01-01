@@ -1,6 +1,9 @@
+// 전국 통독 순위: 올해 1월 1일부터 읽은 날만으로 매긴다. 서버 nationalRankingCore.ts가 만들고 화면은 확인해서 보여 준다.
+import { getCalendarYearKst } from './annualReading.js';
+
 export const PUBLIC_NATIONAL_RANKING_LIMIT = 50;
-export const PUBLIC_NATIONAL_RANKING_SCHEMA_VERSION = 2;
-export const PUBLIC_NATIONAL_RANKING_STATUS = 'published_masked_individual_v2';
+export const PUBLIC_NATIONAL_RANKING_SCHEMA_VERSION = 3;
+export const PUBLIC_NATIONAL_RANKING_STATUS = 'published_masked_year_v3';
 
 const safePositiveInteger = value => (
     Number.isSafeInteger(value) && value >= 1 ? value : null
@@ -43,15 +46,11 @@ export const isMaskedName = value => {
     );
 };
 
-export const formatNationalReadingProgress = ({ readCount, currentDay } = {}) => {
-    const normalizedReadCount = safePositiveInteger(readCount);
-    const normalizedCurrentDay = safePositiveInteger(currentDay);
-    if (!normalizedReadCount || !normalizedCurrentDay || normalizedCurrentDay > 365) return '';
-
-    const completedReadCount = normalizedReadCount - 1;
-    return completedReadCount > 0
-        ? `${completedReadCount}독 · ${normalizedCurrentDay}일째 읽는 중`
-        : `${normalizedCurrentDay}일째 읽는 중`;
+// 365일을 채우면 1독
+export const formatNationalReadingProgress = ({ days } = {}) => {
+    if (!safePositiveInteger(days)) return '';
+    const rounds = Math.floor(days / 365);
+    return rounds > 0 ? `${rounds}독 · ${days}일` : `${days}일`;
 };
 
 export const normalizePublicNationalRanking = value => {
@@ -59,34 +58,28 @@ export const normalizePublicNationalRanking = value => {
 
     const normalized = [];
     for (const [index, entry] of value.entries()) {
-        if (!exactKeys(entry, ['rank', 'churchName', 'maskedName', 'readCount', 'currentDay'])) {
-            return [];
-        }
+        if (!exactKeys(entry, ['rank', 'churchName', 'maskedName', 'days'])) return [];
         const rank = safePositiveInteger(entry.rank);
-        const readCount = safePositiveInteger(entry.readCount);
-        const currentDay = safePositiveInteger(entry.currentDay);
+        const days = safePositiveInteger(entry.days);
         const churchName = typeof entry.churchName === 'string' ? entry.churchName.trim() : '';
         const maskedName = typeof entry.maskedName === 'string' ? cleanMaskedName(entry.maskedName) : '';
-        if (
-            rank !== index + 1
-            || !readCount
-            || !currentDay
-            || currentDay > 365
-            || !churchName
-            || !isMaskedName(maskedName)
-        ) {
-            return [];
-        }
-        normalized.push({ rank, churchName, maskedName, readCount, currentDay });
+        const previous = normalized[index - 1];
+        // 읽은 날 수가 같으면 같은 순위, 적으면 그 자리 번호가 순위다.
+        const expectedRank = previous?.days === days ? previous.rank : index + 1;
+        if (!days || rank !== expectedRank || (previous && previous.days < days)
+            || !churchName || !isMaskedName(maskedName)) return [];
+        normalized.push({ rank, churchName, maskedName, days });
     }
     return normalized;
 };
 
-export const normalizePublicNationalRankingSnapshot = value => {
+// 지난해에 만든 순위는 새해에 보여 주지 않는다.
+export const normalizePublicNationalRankingSnapshot = (value, year = getCalendarYearKst()) => {
     if (
         !value
         || value.national_ranking_schema_version !== PUBLIC_NATIONAL_RANKING_SCHEMA_VERSION
         || value.national_ranking_publication_status !== PUBLIC_NATIONAL_RANKING_STATUS
+        || value.national_ranking_year !== year
     ) {
         return [];
     }

@@ -297,6 +297,11 @@ export const useUserBibleActions = (
             // 시작된 다음 읽기 요청의 버튼 잠금을 풀지 못하도록 token으로 구분한다.
             releaseReadSubmission(submissionToken);
 
+            // 로그인 전 첫 화면의 전국 순위도 오래 묵지 않게 한다. 서버가 10분에 한 번만 다시 센다.
+            import('../utils/capacityApi.js')
+                .then(({ getNationalRanking }) => getNationalRanking({ expectedUid: uid }))
+                .catch(error => console.warn('전국 순위 갱신 실패:', error));
+
             const summary = response.result.summary;
             let achievementIds = [];
             try {

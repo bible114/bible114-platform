@@ -10,6 +10,7 @@ const DashboardHeader = ({
     setShowCalendar,
     setShowReadingGuide,
     setShowFaq = () => {},
+    onOpenNationalRanking = null,
     setShowTutorial = () => {},
     setShowAccountHelp = () => {},
     // 새로운 props
@@ -54,6 +55,9 @@ const DashboardHeader = ({
                                 ⭐ {talent || 0} 달란트
                             </div>
                         )}
+                        {onOpenNationalRanking && <button type="button" onClick={onOpenNationalRanking} className="ml-auto flex min-h-11 shrink-0 items-center rounded-xl border border-blue-100 bg-blue-50 px-3 text-sm font-black text-blue-700 hover:bg-blue-100 md:ml-0">
+                            🏆 전국 순위
+                        </button>}
                     </div>
 
                     <details className="relative col-start-2 row-start-1 shrink-0 md:col-auto md:row-auto">

@@ -170,4 +170,10 @@ assert.match(statsUtils, /filter\(hasVerifiedCommunityProgress\)/,
 assert.match(adminDashboard, /집계에서 제외합니다/,
     '관리자에게 동기화 전 제외 상태를 명시해야 한다.');
 
+const { getMemberChurchId } = await import('../src/utils/memberChurch.js');
+assert.equal(getMemberChurchId({ accountType: 'personal', churchId: null, primaryOrgId: 'a' }), 'a', '개인 계정도 소속 교회 인원에 들어가야 합니다.');
+assert.equal(getMemberChurchId({ churchId: 'b', primaryOrgId: null }), 'b');
+assert.equal(getMemberChurchId({ accountType: 'personal', churchId: null, primaryOrgId: null }), null);
+assert.doesNotMatch(fs.readFileSync(new URL('../src/components/PlatformAdminView.jsx', import.meta.url), 'utf8'), /u\.churchId ===/);
+
 console.log('roster multi-membership validation passed');

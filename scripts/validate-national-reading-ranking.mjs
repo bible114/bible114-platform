@@ -13,45 +13,27 @@ import {
 } from '../src/utils/publicNationalRanking.js';
 
 const validEntries = Array.from({ length: PUBLIC_NATIONAL_RANKING_LIMIT }, (_, index) => ({
-  rank: index + 1,
-  churchName: `교회 ${index + 1}`,
-  maskedName: '이＊암',
-  readCount: 13,
-  currentDay: Math.min(index + 1, 365),
+  rank: index + 1, churchName: `교회 ${index + 1}`, maskedName: '이＊암', days: 400 - index,
 }));
-
+const snapshot = {
+  national_ranking_schema_version: PUBLIC_NATIONAL_RANKING_SCHEMA_VERSION,
+  national_ranking_publication_status: PUBLIC_NATIONAL_RANKING_STATUS,
+  national_ranking_year: 2027,
+  national_ranking: validEntries,
+};
 assert.equal(PUBLIC_NATIONAL_RANKING_LIMIT, 50);
 assert.deepEqual(normalizePublicNationalRanking(validEntries), validEntries);
-assert.deepEqual(
-  normalizePublicNationalRankingSnapshot({
-    national_ranking_schema_version: PUBLIC_NATIONAL_RANKING_SCHEMA_VERSION,
-    national_ranking_publication_status: PUBLIC_NATIONAL_RANKING_STATUS,
-    national_ranking: validEntries,
-  }),
-  validEntries,
-);
-assert.deepEqual(
-  normalizePublicNationalRankingSnapshot({
-    national_ranking_schema_version: 1,
-    national_ranking_publication_status: 'draft',
-    national_ranking: validEntries,
-  }),
-  [],
-  '검증된 schema와 공개 상태가 아니면 순위를 표시하면 안 됩니다.',
-);
-assert.deepEqual(
-  normalizePublicNationalRanking([
-    validEntries[0],
-    { ...validEntries[1], rank: 3 },
-  ]),
-  [],
-  '공개 순위가 손상되면 부분 행을 표시하지 않고 전체를 거부해야 합니다.',
-);
-assert.deepEqual(
-  normalizePublicNationalRanking([{ ...validEntries[0], maskedName: '이재암' }]),
-  [],
-  '가리지 않은 이름은 공개 순위에서 거부해야 합니다.',
-);
+assert.deepEqual(normalizePublicNationalRankingSnapshot(snapshot, 2027), validEntries);
+assert.deepEqual(normalizePublicNationalRankingSnapshot(snapshot, 2028), [], '지난해 순위는 새해에 보이면 안 됩니다.');
+assert.deepEqual(normalizePublicNationalRankingSnapshot({
+  ...snapshot, national_ranking_schema_version: 2, national_ranking_publication_status: 'published_masked_individual_v2',
+}, 2027), [], '예전 누적 순위는 보이면 안 됩니다.');
+const tied = [1, 1, 3].map((rank, index) => ({ ...validEntries[0], rank, days: index < 2 ? 2 : 1 }));
+assert.deepEqual(normalizePublicNationalRanking(tied), tied, '읽은 날 수가 같으면 같은 순위입니다.');
+assert.deepEqual(normalizePublicNationalRanking([validEntries[0], { ...validEntries[1], rank: 3 }]), [],
+  '공개 순위가 손상되면 부분 행을 표시하지 않고 전체를 거부해야 합니다.');
+assert.deepEqual(normalizePublicNationalRanking([{ ...validEntries[0], maskedName: '이재암' }]), [],
+  '가리지 않은 이름은 공개 순위에서 거부해야 합니다.');
 for (const [name, expected] of [
   ['홍길동', '홍＊동'], ['홍길동✓', '홍＊동'], ['홍길동 ✓', '홍＊동'], ['홍길동1', '홍＊동'],
   ['홍길동*', '홍＊동'], ['홍길동 2 ', '홍＊동'], ['홍길✓', '홍＊'], ['홍길', '홍＊'],
@@ -66,18 +48,22 @@ assert.equal(
   '홍＊',
   '이미 저장된 순위도 표시 문자를 빼고 보여야 합니다.',
 );
-assert.equal(formatNationalReadingProgress({ readCount: 1, currentDay: 200 }), '200일째 읽는 중');
-assert.equal(formatNationalReadingProgress({ readCount: 2, currentDay: 30 }), '1독 · 30일째 읽는 중');
-assert.equal(formatNationalReadingProgress({ readCount: 13, currentDay: 77 }), '12독 · 77일째 읽는 중');
-assert.equal(formatNationalReadingProgress({ readCount: 1, currentDay: 366 }), '');
+assert.deepEqual([1, 364, 365, 400, 0].map(days => formatNationalReadingProgress({ days })), ['1일', '364일', '1독 · 365일', '1독 · 400일', '']);
 
 const loginView = fs.readFileSync('src/components/LoginView.jsx', 'utf8');
 const rankingComponent = fs.readFileSync('src/components/NationalReadingRanking.jsx', 'utf8');
 const syncScript = fs.readFileSync('scripts/sync-national-reading-ranking.mjs', 'utf8');
+const rankingServer = fs.readFileSync('supabase/functions/platform-api/nationalRankingCore.ts', 'utf8');
+const dashboardHeader = fs.readFileSync('src/components/dashboard/DashboardHeader.jsx', 'utf8');
+assert.match(syncScript, /maskedName: maskName\(member\.name\)/);
+assert.doesNotMatch(syncScript, /birthdate|phone4|password/);
+assert.match(rankingServer, /user\.readingYear !== year/, '올해 기록만 세야 합니다.');
+assert.match(rankingServer, new RegExp(PUBLIC_NATIONAL_RANKING_STATUS));
+assert.match(rankingServer, new RegExp(`NATIONAL_RANKING_SCHEMA_VERSION = ${PUBLIC_NATIONAL_RANKING_SCHEMA_VERSION};`));
+assert.match(dashboardHeader, /전국 순위/);
 const firestoreRules = fs.readFileSync('firestore.rules', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 
-assert.match(loginView, /aria-expanded=\{showRanking\}[\s\S]*\{showRanking && <NationalReadingRanking/, '순위는 눌렀을 때만 펼쳐져야 합니다.');
 assert.match(loginView, /normalizePublicNationalRankingSnapshot\(d\)/);
 assert.match(loginView, /<NationalReadingRanking[\s\S]*entries=\{nationalRanking\}/);
 const statsStripIndex = loginView.indexOf('data-testid="platform-stats"');
@@ -90,26 +76,9 @@ assert.match(rankingComponent, /h-\[270px\].*overflow-y-auto.*overscroll-contain
 assert.match(rankingComponent, /\{entry\.churchName\}[\s\S]*·[\s\S]*\{entry\.maskedName\}/);
 assert.match(rankingComponent, /formatNationalReadingProgress\(entry\)/);
 assert.match(rankingComponent, /entries\.slice\(0, 5\)/);
-assert.match(rankingComponent, /전체 \$\{entries\.length\}위 보기/);
+assert.match(rankingComponent, /전체 \$\{entries\.length\}명 보기/);
 assert.match(rankingComponent, /aria-expanded=\{showAll\}/);
 assert.doesNotMatch(rankingComponent, /🥇|🥈|🥉/);
-assert.match(syncScript, /PUBLIC_NATIONAL_RANKING_LIMIT/);
-assert.match(syncScript, /schemaVersion !== 3/);
-assert.match(syncScript, /exactKeys\(entry, \['sourceRow', 'maskedName', 'readCount', 'currentDay'\]\)/);
-assert.match(syncScript, /const maskedName = cleanMaskedName\(entry\.maskedName\)/);
-assert.match(syncScript, /const maskedName = maskName\(data\.name\)/);
-assert.doesNotMatch(syncScript, /const maskName =/, '가리는 규칙은 publicNationalRanking.js 하나만 써야 합니다.');
-assert.match(syncScript, /calculatedTotalProgressDays/);
-assert.match(syncScript, /data\.excludeFromPublicStats === true/);
-assert.match(syncScript, /data\.hideFromPublicRanking === true/);
-assert.match(syncScript, /data\.fixtureType === 'reading-badge-test'/);
-assert.match(syncScript, /PRIVATE_RANKING_SOURCES_PATH = 'platformInternal\/nationalRankingSources'/);
-assert.match(syncScript, /--sungseo-ranking-stdin/);
-assert.match(syncScript, /mode & 0o077/);
-assert.match(syncScript, /national_ranking: ranking/);
-assert.match(syncScript, /national_ranking_publication_status: PUBLIC_NATIONAL_RANKING_STATUS/);
-assert.match(syncScript, /church_ranking: \[\]/);
-assert.doesNotMatch(syncScript, /birthdate|phone4|password/);
 assert.match(
   firestoreRules,
   /match \/platformInternal\/\{documentId\} \{\s*allow read, write: if false;\s*\}/,

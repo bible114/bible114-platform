@@ -46,6 +46,7 @@ export const ENSURE_UNAFFILIATED_CHURCH_ACTION =
   "ensureUnaffiliatedChurch" as const;
 export const GET_COMMUNITY_PROGRESS_ACTION = "getCommunityProgress" as const;
 export const GET_READING_CALENDAR_ACTION = "getReadingCalendar" as const;
+export const GET_NATIONAL_RANKING_ACTION = "getNationalRanking" as const;
 
 export const REQUEST_RECORD_LINK_ACTION = "requestRecordLink" as const;
 export const GET_RECORD_LINK_STATUS_ACTION = "getRecordLinkStatus" as const;
@@ -110,6 +111,7 @@ export type PlatformApiRequest =
     orgId: string;
     projectionVersion: 1 | 2;
   }
+  | { action: typeof GET_NATIONAL_RANKING_ACTION; requestId: string }
   | {
     action: typeof GET_READING_CALENDAR_ACTION;
     requestId: string;
@@ -614,7 +616,10 @@ export const parsePlatformApiRequest = (body: unknown): PlatformApiRequest => {
     }
     return { action, requestId, year: Number(year) };
   }
-  if (action === ENSURE_UNAFFILIATED_CHURCH_ACTION) {
+  if (
+    action === ENSURE_UNAFFILIATED_CHURCH_ACTION ||
+    action === GET_NATIONAL_RANKING_ACTION
+  ) {
     const allowedKeys = new Set(["action", "requestId"]);
     if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
       throw new PlatformApiRequestError("INVALID_PAYLOAD");

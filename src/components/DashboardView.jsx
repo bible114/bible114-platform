@@ -18,6 +18,7 @@ import {
 } from '../utils/readingFlowScroll';
 
 // Modals
+import NationalRankingModal from './modals/NationalRankingModal';
 import NtNoticeModal from './modals/NtNoticeModal';
 import CertificateNotice from './CertificateNotice';
 import {
@@ -162,6 +163,7 @@ const DashboardView = ({
 }) => {
     const [showTutorial, setShowTutorial] = useState(false);
     const [showFaq, setShowFaq] = useState(false);
+    const [showNationalRanking, setShowNationalRanking] = useState(false);
     const [showChurchAdminReaderGuide, setShowChurchAdminReaderGuide] = useState(false);
     const [showMemberships, setShowMemberships] = useState(false);
     const [showAccountHelp, setShowAccountHelp] = useState(false);
@@ -562,6 +564,7 @@ const DashboardView = ({
                 loading={calendarLoading}
                 error={calendarError}
             />
+            <NationalRankingModal show={showNationalRanking} onClose={() => setShowNationalRanking(false)} uid={currentUser.uid} />
             <MonthlyContestInfoModal show={showMonthlyContestInfo} onClose={() => setShowMonthlyContestInfo(false)} />
             <RestartConfirmModal show={showRestartConfirm} onClose={() => setShowRestartConfirm(false)} onRestart={handleRestart} />
             <DateSettingsModal
@@ -654,6 +657,7 @@ const DashboardView = ({
                 setShowCalendar={setShowCalendar}
                 setShowReadingGuide={setShowReadingGuide}
                 setShowFaq={setShowFaq}
+                onOpenNationalRanking={() => setShowNationalRanking(true)}
                 setShowTutorial={setShowTutorial}
                 setShowAccountHelp={setShowAccountHelp}
                 getEncouragementMessage={getEncouragementMessage}

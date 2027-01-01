@@ -6,6 +6,7 @@ import ToastContainer, { useToast } from './admin/Toast';
 import { firebase } from '../utils/firebase';
 import ChurchAdminView from './ChurchAdminView';
 import { adminPreviewDailyVideo, adminRenameChurch, adminSetChurchLifecycle, adminSetChurchVisibility, ensureUnaffiliatedChurch, rebuildPlatformStats, rebuildPublicChurches } from '../utils/platformApi';
+import { getMemberChurchId } from '../utils/memberChurch.js';
 import { getDaysRead, getVideoDateKST, parseAndMapChapters, extractYouTubePlaylistId } from '../utils/helpers';
 import { invalidateChurchDirectoryCache, migrateChurchAccessSecrets } from '../utils/churchDirectory';
 import { migrateCredentialsIfNeeded } from '../utils/memberCredentials';
@@ -591,11 +592,14 @@ const PlatformAdminView = ({
     const departments = Array.isArray(DEFAULT_DEPARTMENTS) ? DEFAULT_DEPARTMENTS : [];
     const todayStr = new Date().toDateString();
 
+    // 카카오·구글로 가입한 개인 계정은 churchId가 비어 있고 소속이 primaryOrgId에 있다.
+    const membersOf = churchId => users.filter(u => getMemberChurchId(u) === churchId && u.role !== 'churchAdmin');
+
     const churchStats = churches.map(church => {
-        const members = users.filter(u => u.churchId === church.id && u.role !== 'churchAdmin');
+        const members = membersOf(church.id);
         const readToday = members.filter(u => u.lastReadDate === todayStr).length;
         const avgDay = members.length > 0
-            ? Math.round(members.reduce((sum, u) => sum + (u.currentDay || 1), 0) / members.length)
+            ? Math.round(members.reduce((sum, u) => sum + getDaysRead(u), 0) / members.length)
             : 0;
         return {
             ...church,
@@ -608,7 +612,7 @@ const PlatformAdminView = ({
 
     const selectedChurch = selectedChurchId ? churchStats.find(c => c.id === selectedChurchId) : null;
     const selectedChurchMembers = selectedChurchId
-        ? users.filter(u => u.churchId === selectedChurchId && u.role !== 'churchAdmin')
+        ? membersOf(selectedChurchId)
         : [];
 
     const TABS = [
@@ -1042,12 +1046,12 @@ const PlatformAdminView = ({
                                             const readToday = u.lastReadDate === todayStr;
                                             const completed = getLifetimeCompletedRounds(u);
                                             const totalDays = getDaysRead(u);
-                                            const churchName = churches.find(c => c.id === u.churchId)?.name || u.churchName || '-';
+                                            const churchName = churches.find(c => c.id === getMemberChurchId(u))?.name || u.churchName || '-';
                                             return (
                                                 <tr key={idx} className={`border-b hover:bg-slate-50 ${readToday ? 'bg-green-50' : ''}`}>
                                                     <td className="px-3 py-3 text-center text-xs text-slate-400 font-mono italic">{idx + 1}</td>
                                                     <td className="px-3 py-3 font-medium text-slate-900">{u.name}{u.accountType === 'personal' && <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-600">개인</span>}{['kakao.com', 'oidc.kakao'].includes(u.authProvider) && <span className="ml-1 rounded-full bg-[#FEE500] px-2 py-0.5 text-[10px] font-bold text-[#191919]">카카오</span>}{u.accountType === 'personal' && (u.authProvider === 'google.com' || (!u.authProvider && !String(u.email || '').endsWith('@bible.local'))) && <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">Google</span>}{readToday && <span className="ml-1 text-green-500">✓</span>}</td>
-                                                    <td className="px-3 py-3 text-xs text-slate-500">{u.accountType === 'personal' ? '개인 계정' : churchName}</td>
+                                                    <td className="px-3 py-3 text-xs text-slate-500">{churchName}</td>
                                                     <td className="px-3 py-3">
                                                         <span className="font-bold text-slate-700 text-xs">{u.departmentName || '-'}</span>
                                                         <span className="text-xs text-slate-400 block">{u.subgroupId || ''}</span>

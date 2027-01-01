@@ -4,6 +4,7 @@ import {
     PlatformApiError,
     splitNtRounds,
 } from './platformApi.js';
+import { normalizePublicNationalRanking } from './publicNationalRanking.js';
 
 const COMMUNITY_PROGRESS_RESPONSE_KEYS = new Set([
     'ok', 'action', 'requestId', 'members', 'rebuilt',
@@ -20,6 +21,9 @@ const COMMUNITY_PROGRESS_MEMBERSHIP_KEYS = new Set([
 const COMMUNITY_PROGRESS_PLAN_IDS = new Set([
     '1year_sequential', '1year_revised', '1year_new', 'nt_new', 'nt_revised',
     'readable_revised', 'readable_new',
+]);
+const NATIONAL_RANKING_RESPONSE_KEYS = new Set([
+    'ok', 'action', 'requestId', 'year', 'updatedAt', 'entries',
 ]);
 const READING_CALENDAR_RESPONSE_KEYS = new Set([
     'ok', 'action', 'requestId', 'year', 'dates', 'readDays',
@@ -144,6 +148,22 @@ export const getCommunityProgress = (orgId, options = {}) => {
             }
             return { ...result, members };
         });
+};
+
+export const getNationalRanking = (options = {}) => {
+    const requestId = options.requestId || createRequestId();
+    return callPlatformApi('getNationalRanking', {}, { ...options, requestId }).then(result => {
+        const entries = hasExactKeys(result, NATIONAL_RANKING_RESPONSE_KEYS)
+            ? normalizePublicNationalRanking(result.entries)
+            : [];
+        if (result?.ok !== true || result.action !== 'getNationalRanking' || result.requestId !== requestId
+            || !isSafeIntegerInRange(result.year, 2027, 2200)
+            || Number.isNaN(Date.parse(result.updatedAt))
+            || !Array.isArray(result.entries) || entries.length !== result.entries.length) {
+            throw invalidResponse('전국 순위를 안전하게 확인하지 못했습니다.');
+        }
+        return { year: result.year, updatedAt: result.updatedAt, entries };
+    });
 };
 
 export const getReadingCalendar = (year, options = {}) => {
