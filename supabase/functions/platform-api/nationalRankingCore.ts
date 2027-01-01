@@ -250,3 +250,15 @@ export const isNationalDayCounts = (
     Number.isSafeInteger((entry as RecordValue).days) &&
     Number.isSafeInteger((entry as RecordValue).count)
   );
+
+/** 날수로는 50명 안인데 저장된 명단에 없는지(명단을 만든 뒤에 읽은 경우) */
+export const isMissingFromTop = (
+  me: NationalRankingEntry,
+  entries: NationalRankingEntry[],
+): boolean =>
+  (entries.length < NATIONAL_RANKING_LIMIT ||
+    me.days > entries[entries.length - 1].days) &&
+  !entries.some((entry) =>
+    entry.days === me.days && entry.churchName === me.churchName &&
+    entry.maskedName === me.maskedName
+  );

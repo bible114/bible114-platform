@@ -5,6 +5,7 @@ import {
   buildNationalRace,
   buildNationalRaceMe,
   buildNationalRanking,
+  isMissingFromTop,
   maskName,
   rankFromDayCounts,
   yearReadingUnits,
@@ -326,7 +327,13 @@ Deno.test("표시 없는 옛 요청은 응답 키가 예전과 똑같고 본인 
 });
 
 Deno.test("레이스 요청: 저장된 사본을 쓸 때 본인은 users/{uid} 한 건으로 정확한 날수와 진짜 등수", async () => {
-  const h = raceHarness(freshStats);
+  const mine = [{
+    rank: 1,
+    churchName: "가교회",
+    maskedName: "홍＊동",
+    days: 6,
+  }];
+  const h = raceHarness({ ...freshStats, national_ranking: mine });
   const result = await getNationalRanking(service, member, h.dependencies, {
     race: true,
   });
@@ -347,6 +354,29 @@ Deno.test("레이스 요청: 저장된 사본을 쓸 때 본인은 users/{uid} �
   });
   same([h.lists(), h.commits.length], [0, 0]);
   same(h.reads, ["settings/platformStats", "users/u", "churches/a"]);
+});
+
+Deno.test("사본을 만든 뒤에 읽어 명단에 내가 없으면 한 번만 새로 센다(어제의 나와 둘로 보이지 않게)", async () => {
+  const h = raceHarness(freshStats);
+  const result = await getNationalRanking(service, member, h.dependencies, {
+    race: true,
+  });
+  same([h.lists(), h.commits.length], [2, 1]);
+  const mineRows = result.entries.filter((e) =>
+    e.maskedName === result.me?.maskedName && e.days === result.me?.days
+  );
+  same(mineRows.length, 1);
+});
+Deno.test("50명이 꽉 차고 내가 마지막 분과 같거나 적으면 새로 세지 않는다", () => {
+  const entries = Array.from({ length: 50 }, (_, i) => ({
+    rank: i + 1,
+    churchName: "가교회",
+    maskedName: "김＊수",
+    days: 100 - i,
+  }));
+  const me = { rank: 50, churchName: "나교회", maskedName: "홍＊동", days: 51 };
+  same(isMissingFromTop(me, entries), false);
+  same(isMissingFromTop({ ...me, days: 52 }, entries), true);
 });
 
 Deno.test("예전 모양 사본(새 칸 없음)은 새로 세고 새 칸을 함께 저장하되 나는 저장하지 않는다", async () => {

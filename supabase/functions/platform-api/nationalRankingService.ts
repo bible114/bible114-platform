@@ -9,6 +9,7 @@ import { getCalendarDateKst } from "../_shared/time.ts";
 import {
   buildNationalRace,
   buildNationalRaceMe,
+  isMissingFromTop,
   isNationalDayCounts,
   isPersonalMember,
   memberChurchId,
@@ -74,13 +75,13 @@ export function getNationalRanking(
   service: { token: string; projectId: string },
   identity: { uid: string; anonymous: boolean },
   overrides: Partial<NationalRankingDependencies> | undefined,
-  options: { race: true },
+  options: { race: true; fresh?: boolean },
 ): Promise<NationalRaceResult>;
 export async function getNationalRanking(
   service: { token: string; projectId: string },
   identity: { uid: string; anonymous: boolean },
   overrides: Partial<NationalRankingDependencies> = {},
-  options: { race?: boolean } = {},
+  options: { race?: boolean; fresh?: boolean } = {},
 ): Promise<NationalRankingResult | NationalRaceResult> {
   if (!identity.uid || identity.anonymous) throw new PlatformError("FORBIDDEN");
   const dependencies = { ...DEFAULT_DEPENDENCIES, ...overrides };
@@ -100,6 +101,7 @@ export async function getNationalRanking(
   let computed: Computed;
   // 예전 모양으로 저장된 사본(새 칸 없음)은 쓰지 않고 새로 센다.
   if (
+    options.fresh !== true &&
     saved.national_ranking_schema_version === NATIONAL_RANKING_SCHEMA_VERSION &&
     saved.national_ranking_year === year &&
     Array.isArray(saved.national_ranking) &&
@@ -203,10 +205,13 @@ export async function getNationalRanking(
         document ? { id: churchId, data: document.data } : null
       );
   }
-  return {
-    ...base,
-    leaders: computed.leaders,
-    total: computed.total,
-    me: buildNationalRaceMe(userData, church, computed.dayCounts, year),
-  };
+  const me = buildNationalRaceMe(userData, church, computed.dayCounts, year);
+  // 사본을 만든 뒤에 읽었으면 명단에 어제의 내가 남아 둘로 보인다. 그때만 한 번 새로 센다.
+  if (me && computed.users === null && isMissingFromTop(me, computed.entries)) {
+    return await getNationalRanking(service, identity, overrides, {
+      race: true,
+      fresh: true,
+    });
+  }
+  return { ...base, leaders: computed.leaders, total: computed.total, me };
 }
