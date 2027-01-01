@@ -51,7 +51,7 @@ const ReadingChampionSection = ({ getWeeklyMVP }) => {
                 {/* Cumulative MVP */}
                 <div className="bg-white p-3 rounded-xl border border-blue-100 text-center">
                     <div className="text-2xl mb-1">🏆</div>
-                    <p className="text-[10px] text-slate-500 mb-1">누적 읽기왕</p>
+                    <p className="text-[10px] text-slate-500 mb-1">올해 읽기왕</p>
                     <div className="flex min-w-0 items-center justify-center gap-1">
                         <p className="truncate font-bold text-slate-800">{progressMVP ? progressMVP.name : '-'}</p>
                         <ReadingRoundBadge member={progressMVP} />
@@ -68,7 +68,7 @@ const ReadingChampionSection = ({ getWeeklyMVP }) => {
                             return `총 ${totalDays}일`;
                         })()}
                     </p>
-                    <p className="text-[9px] text-slate-400 mt-2 pt-2 border-t border-slate-100">올해 누적 읽기 1위</p>
+                    <p className="text-[9px] text-slate-400 mt-2 pt-2 border-t border-slate-100">올해 가장 많이 읽은 사람</p>
                 </div>
             </div>
 
@@ -94,7 +94,7 @@ const ReadingChampionSection = ({ getWeeklyMVP }) => {
 
                 {/* Cumulative 2nd-10th */}
                 <div className="bg-white p-3 rounded-xl border border-blue-100">
-                    <p className="text-[10px] text-slate-500 font-bold mb-2 text-center">누적 2-10위</p>
+                    <p className="text-[10px] text-slate-500 font-bold mb-2 text-center">올해 2-10위</p>
                     <div className="space-y-1">
                         {totalTop10.length > 1 ? totalTop10.slice(1, 10).map((member, idx) => {
                             const totalDays = getDaysRead(member);
