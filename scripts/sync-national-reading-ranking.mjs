@@ -6,7 +6,7 @@
 // 두 계정(성서교회·바이블114)의 firebase 로그인이 살아 있어야 한다.
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { maskName } from '../src/utils/publicNationalRanking.js';
 
@@ -23,12 +23,17 @@ const { getYearReadAmount, kstYear } = await import(pathToFileURL(path.join(sung
 const toolsRoot = ['/opt/homebrew/lib/node_modules/firebase-tools', '/usr/local/lib/node_modules/firebase-tools']
   .find(root => fs.existsSync(path.join(root, 'package.json')));
 if (!toolsRoot) throw new Error('Firebase CLI installation not found.');
-const firebaseAuth = createRequire(path.join(toolsRoot, 'package.json'))('./lib/auth');
+// firebase-tools는 한 프로세스에서 먼저 받은 열쇠를 다시 돌려주므로, 계정마다 따로 켜서 받는다.
 const tokenFor = async email => {
-  const account = firebaseAuth.getAllAccounts().find(({ user }) => user.email === email);
-  if (!account) throw new Error(`${email} 로그인이 필요합니다.`);
-  const result = await firebaseAuth.getAccessToken(account.tokens.refresh_token, String(account.tokens.scope || 'https://www.googleapis.com/auth/cloud-platform').split(/\s+/).filter(Boolean));
-  return result.access_token || result;
+  const child = spawnSync(process.execPath, ['-e', `
+    const auth = require(${JSON.stringify(path.join(toolsRoot, 'lib/auth'))});
+    const account = auth.getAllAccounts().find(({ user }) => user.email === process.argv[1]);
+    if (!account) process.exit(1);
+    auth.getAccessToken(account.tokens.refresh_token, String(account.tokens.scope || '').split(/\\s+/).filter(Boolean))
+      .then(result => { process.stdout.write(result.access_token || result); process.exit(0); }, () => process.exit(1));
+  `, email], { encoding: 'utf8' });
+  if (child.status !== 0 || !child.stdout) throw new Error(`${email} 로그인이 필요합니다.`);
+  return child.stdout.trim();
 };
 const documents = project => `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents`;
 const request = async (url, token, init = {}) => {
