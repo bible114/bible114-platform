@@ -1,3 +1,4 @@
+import { getActiveStreak } from '../utils/streak.js';
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { UNAFFILIATED_CHURCH_ID } from '../data/constants';
 import { BIBLE_VERSIONS, PLAN_TYPES } from '../data/bible_options';
@@ -367,7 +368,8 @@ const DashboardView = ({
     if (!currentUser) return null;
     const hasCommunity = Boolean(currentUser.churchId);
 
-    const { currentDay, score, talent, subgroupId, departmentName, planId, streak } = currentUser;
+    const { currentDay, score, talent, subgroupId, departmentName, planId } = currentUser;
+    const streak = getActiveStreak(currentUser);
     const primaryMembership = getMembershipList({ ...currentUser, extraMemberships: [] })[0] || null;
     const additionalMemberships = getMembershipList(currentUser)
             .filter(membership => !sameMembershipPair(membership, primaryMembership))

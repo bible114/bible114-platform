@@ -1,3 +1,4 @@
+import { getActiveStreak } from '../../utils/streak.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { db } from '../../utils/firebase';
 import { getMembershipList } from '../../utils/memberships';
@@ -308,7 +309,7 @@ const TalentShop = ({
     const unlocked = currentUser.secretShopUnlocked === true
         || currentUser.role === 'churchAdmin'
         || ALWAYS_UNLOCKED_TEST_CHURCH_IDS.has(currentUser.churchId);
-    if (!unlocked) return <ShopLockedCard streak={currentUser.streak} />;
+    if (!unlocked) return <ShopLockedCard streak={getActiveStreak(currentUser)} />;
 
     const buyItem = async (item) => {
         if (buyingId) return;

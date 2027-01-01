@@ -130,14 +130,26 @@ export const useBibleLogic = (currentUser, setCurrentUser, view, communities, on
         setSubgroupStats(calculateSubgroupStats(allMembersForRace, communities));
     }, [allMembersForRace, communities, setSubgroupStats]);
 
+    // 앱을 켜 둔 채 자정을 넘기면 '오늘 읽기 완료' 단추가 다시 나오게 날짜를 살핀다.
+    const [today, setToday] = useState(() => new Date().toDateString());
+    useEffect(() => {
+        const check = () => setToday(new Date().toDateString());
+        const timer = setInterval(check, 60_000);
+        document.addEventListener('visibilitychange', check);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', check);
+        };
+    }, []);
+
     // Check if user has read today
     useEffect(() => {
-        if (currentUser && currentUser.lastReadDate === new Date().toDateString()) {
+        if (currentUser && currentUser.lastReadDate === today) {
             setHasReadToday(true);
         } else {
             setHasReadToday(false);
         }
-    }, [currentUser, setHasReadToday]);
+    }, [currentUser, today, setHasReadToday]);
 
     return {
         // States

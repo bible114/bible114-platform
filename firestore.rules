@@ -50,6 +50,13 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/users/$(memberUid)) &&
         get(/databases/$(database)/documents/users/$(memberUid)).data.get('coAdminChurchId', null) == churchId;
     }
+    // 카카오·구글 개인 계정은 churchId 대신 주 소속(primaryOrgId)과 그 교회 명부로 관리자를 확인한다.
+    function isPersonalMemberAdmin(member, memberUid) {
+      return member.get('accountType', null) == 'personal' &&
+        member.get('primaryOrgId', null) is string && member.primaryOrgId != '' &&
+        isChurchAdmin(member.primaryOrgId) &&
+        exists(/databases/$(database)/documents/churches/$(member.primaryOrgId)/roster/$(memberUid));
+    }
     function sameChurch(churchId) {
       return isSignedIn() && myData().churchId == churchId;
     }
@@ -306,7 +313,8 @@ service cloud.firestore {
       //  기록엔 date/day/score/ts만 있어 자격증명 노출 없음.)
       match /history/{historyId} {
         allow read: if request.auth.uid == uid ||
-          isChurchAdmin(get(/databases/$(database)/documents/users/$(uid)).data.churchId) ||
+          isChurchAdmin(get(/databases/$(database)/documents/users/$(uid)).data.get('churchId', null)) ||
+          isPersonalMemberAdmin(get(/databases/$(database)/documents/users/$(uid)).data, uid) ||
           isPlatformAdmin();
         allow create: if false;
         allow delete: if isPlatformAdmin() && uid.matches('^seed_.*');

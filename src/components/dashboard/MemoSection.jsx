@@ -1,3 +1,4 @@
+import { getCalendarYearKst } from '../../utils/annualReading.js';
 import React, { useState } from 'react';
 import { parseMemoKey } from '../../hooks/useMemos';
 
@@ -26,7 +27,9 @@ const MemoSection = ({
                 day: Number.isSafeInteger(memo?.day) ? memo.day : parsed.day,
             };
         })
-        .filter(memo => memo.round === round && memo.day === dayIdx)
+        // 해가 바뀌면 같은 DAY를 다시 읽으므로, 지난해 묵상은 '내 기록 보기'에서만 보인다.
+        .filter(memo => memo.round === round && memo.day === dayIdx
+            && (!memo.date || getCalendarYearKst(new Date(memo.date)) === getCalendarYearKst()))
         .sort((left, right) => new Date(left.date || 0) - new Date(right.date || 0));
 
     const handleSave = async () => {

@@ -1,3 +1,5 @@
+import { resetPastYearProgress } from '../utils/annualReading.js';
+import { getActiveStreak } from '../utils/streak.js';
 import React, { useState, useEffect, useRef } from 'react';
 import { auth, db, firebase } from '../utils/firebase';
 import ChurchAdminTutorial from './ChurchAdminTutorial';
@@ -221,6 +223,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
     const [bulkSubId, setBulkSubId] = useState('');
     const [selectedMember, setSelectedMember] = useState(null);
     const [showCompletedReaders, setShowCompletedReaders] = useState(false);
+    const [historyRestricted, setHistoryRestricted] = useState(false);
     const [memberHistory, setMemberHistory] = useState([]);
     const [detailLoading, setDetailLoading] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null);
@@ -944,18 +947,21 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
         setSgSubId(member.subgroupId || '');
         setExtraCommId('');
         setExtraSubId('');
-        if (member.isExternalOrgMember) {
-            setDetailLoading(false);
-            return;
-        }
+        setHistoryRestricted(false);
         try {
-            const snap = await db.collection('users').doc(member.uid).collection('history')
-                .orderBy('date', 'desc').limit(10).get();
+            const historyRef = db.collection('users').doc(member.uid).collection('history');
+            // date는 'Fri Jan 01 2027' 모양이라 날짜순이 안 된다. 읽은 시각(ts)으로 최근 것부터 가져온다.
+            let snap = await historyRef.orderBy('ts', 'desc').limit(10).get();
+            if (snap.empty) snap = await historyRef.limit(10).get();
             if (detailRequestRef.current !== requestId) return;
             setMemberHistory(snap.docs.map(d => ({ id: d.id, ...d.data() })));
         } catch (e) {
             if (detailRequestRef.current !== requestId) return;
             setMemberHistory([]);
+            if (member.isExternalOrgMember && e?.code === 'permission-denied') {
+                setHistoryRestricted(true);
+                return;
+            }
             toast.warning('읽기 기록을 불러오지 못했습니다. 권한 규칙이 아직 열려 있지 않을 수 있습니다.');
         } finally {
             if (detailRequestRef.current === requestId) setDetailLoading(false);
@@ -1884,9 +1890,10 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
             const countDiff = getYearCompletedRounds(b) - getYearCompletedRounds(a);
             return countDiff || (a.name || '').localeCompare(b.name || '', 'ko-KR');
         });
-    const streakTop = [...progressMembers]
-        .filter(m => (m.streak || 0) > 0)
-        .sort((a, b) => (b.streak || 0) - (a.streak || 0))
+    const streakTop = progressMembers
+        .map(m => ({ ...m, streak: getActiveStreak(m) }))
+        .filter(m => m.streak > 0)
+        .sort((a, b) => b.streak - a.streak)
         .slice(0, 5);
 
     const sortedMembers = [...members].sort((a, b) => {
@@ -1899,7 +1906,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
             const bDay = getDaysRead(b);
             return bDay - aDay;
         }
-        if (sortBy === 'score') return (b.score || 0) - (a.score || 0);
+        if (sortBy === 'score') return (resetPastYearProgress(b).score || 0) - (resetPastYearProgress(a).score || 0);
         return 0;
     });
 
@@ -1961,8 +1968,8 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
         {
             key: 'streak',
             header: '연속',
-            render: m => `${m.streak || 0}일`,
-            sortValue: m => m.streak || 0,
+            render: m => `${getActiveStreak(m)}일`,
+            sortValue: m => getActiveStreak(m),
         },
         {
             key: 'lastReadDate',
@@ -2249,11 +2256,11 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
                             <div className="rounded-2xl bg-slate-50 p-4">
                                 <p className="text-xs font-black text-slate-400">점수/연속</p>
                                 <p className="mt-1 text-2xl font-black text-slate-900">
-                                    {hasVerifiedCommunityProgress(selectedMember) ? `${selectedMember.score || 0}점` : '-'}
+                                    {hasVerifiedCommunityProgress(selectedMember) ? `${resetPastYearProgress(selectedMember).score || 0}점` : '-'}
                                 </p>
                                 <p className="mt-1 text-xs font-bold text-slate-400">
                                     {hasVerifiedCommunityProgress(selectedMember)
-                                        ? `${selectedMember.streak || 0}일 연속`
+                                        ? `${getActiveStreak(selectedMember)}일 연속`
                                         : '동기화 후 표시'}
                                 </p>
                             </div>
@@ -2414,7 +2421,7 @@ const ChurchAdminView = ({ currentUser, handleLogout, onBack }) => {
                             </div>
                         </div>
 
-                        {!selectedMember.isExternalOrgMember ? <div className="rounded-2xl border border-slate-100 p-4">
+                        {!historyRestricted ? <div className="rounded-2xl border border-slate-100 p-4">
                             <div className="mb-3 flex items-center justify-between gap-3">
                                 <p className="text-sm font-black text-slate-800">최근 읽기 기록</p>
                                 <span className="text-xs font-bold text-slate-400">최대 10개</span>

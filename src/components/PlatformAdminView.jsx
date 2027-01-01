@@ -10,7 +10,7 @@ import { getMemberChurchId } from '../utils/memberChurch.js';
 import { getDaysRead, getVideoDateKST, parseAndMapChapters, extractYouTubePlaylistId } from '../utils/helpers';
 import { invalidateChurchDirectoryCache, migrateChurchAccessSecrets } from '../utils/churchDirectory';
 import { migrateCredentialsIfNeeded } from '../utils/memberCredentials';
-import { getLifetimeCompletedRounds } from '../utils/annualReading.js';
+import { getLifetimeCompletedRounds, resetPastYearProgress } from '../utils/annualReading.js';
 import { getNtProgressLabel } from '../utils/ntRounds.js';
 import { UNAFFILIATED_CHURCH_ID } from '../data/constants';
 import { PlatformPopupCard } from './PlatformPopupAd';
@@ -870,7 +870,7 @@ const PlatformAdminView = ({
                                                                             <span className="font-bold text-blue-600 text-xs">DAY {totalDays}</span>
                                                                             <span className="px-1 py-0.5 bg-purple-500 text-white text-[9px] font-bold rounded-full">{completed}독 완료</span>
                                                                         </div>
-                                                                    ) : <span className="font-bold text-blue-600 text-xs">DAY {u.currentDay || 1}</span>}
+                                                                    ) : <span className="font-bold text-blue-600 text-xs">DAY {resetPastYearProgress(u).currentDay || 1}</span>}
                                                                 </td>
                                                                 <td className="px-3 py-2 text-center text-xs">{u.score || 0}</td>
                                                                 <td className="px-3 py-2 text-center text-xs text-slate-400">{u.lastReadDate ? new Date(u.lastReadDate).toLocaleDateString('ko-KR') : '-'}</td>
@@ -1062,7 +1062,7 @@ const PlatformAdminView = ({
                                                                 <span className="font-bold text-blue-600">DAY {totalDays}</span>
                                                                 <span className="px-1.5 py-0.5 bg-gradient-to-br from-purple-500 to-purple-700 text-white text-[10px] font-bold rounded-full">{completed}독 완료</span>
                                                             </div>
-                                                        ) : <span className="font-bold text-blue-600">DAY {u.currentDay || 1}</span>}
+                                                        ) : <span className="font-bold text-blue-600">DAY {resetPastYearProgress(u).currentDay || 1}</span>}
                                                     </td>
                                                     <td className="px-3 py-3 text-center">{u.score || 0}</td>
                                                     <td className="px-3 py-3 text-center text-xs text-slate-400">{u.lastReadDate ? new Date(u.lastReadDate).toLocaleDateString('ko-KR') : '-'}</td>

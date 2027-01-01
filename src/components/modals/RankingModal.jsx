@@ -1,3 +1,4 @@
+import { getActiveStreak } from '../../utils/streak.js';
 import React from 'react';
 import Icon from '../Icon';
 import { DEFAULT_DEPARTMENTS } from '../../data/departments';
@@ -178,7 +179,7 @@ const RankingModal = ({
                                         <div className="text-right"><p className="text-sm font-bold text-slate-700">Day {getDaysRead(member)}</p><p className="text-[10px] text-slate-400">{member.score || 0}점</p></div>
                                     </div>
                                     <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden"><div className={`h-full rounded-full ${isMe ? 'bg-blue-500' : 'bg-slate-400'}`} style={{ width: `${progressRate}%` }}></div></div>
-                                    <div className="flex justify-between mt-1"><span className="text-[10px] text-slate-400">{progressRate}% 진행</span>{member.streak > 0 && <span className="text-[10px] text-orange-500 font-bold">🔥 {member.streak}일 연속</span>}</div>
+                                    <div className="flex justify-between mt-1"><span className="text-[10px] text-slate-400">{progressRate}% 진행</span>{getActiveStreak(member) > 0 && <span className="text-[10px] text-orange-500 font-bold">🔥 {getActiveStreak(member)}일 연속</span>}</div>
                                 </div>
                             );
                         }) : <div className="text-center py-8 text-slate-400"><p className="text-sm">소속 멤버가 없습니다</p></div>}

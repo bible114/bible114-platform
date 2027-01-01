@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { getNtLifetimeDiscount } from '../src/utils/ntRounds.js';
 
 const SOURCE_PROJECT_ID = 'bible-sungseo';
-const SOURCE_API_KEY = 'AIzaSyAOMubppe1JZbBh0VBv7UIbZyY2S1RI9fw';
+const SOURCE_ACCOUNT = 'admin@kimhaehangil.co.kr';
 const TARGET_PROJECT_ID = 'bible114-platform';
 const TARGET_CHURCH_ID = 'sungseo_promo_v1';
 const TARGET_CHURCH_NAME = '성서교회';
@@ -133,17 +134,19 @@ const requestJson = async (url, init = {}, allowedStatuses = []) => {
   }
   return { response, body };
 };
-const signInSourceAnonymously = async () => {
-  const { body } = await requestJson(
-    `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(SOURCE_API_KEY)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ returnSecureToken: true }),
-    },
-  );
-  if (!body.idToken) fail('Source anonymous Firebase authentication failed.');
-  return body.idToken;
+// 성서교회 저장소는 이름 없는 로그인을 막으므로, 성서교회 쪽 관리자 계정으로 읽기만 한다.
+const getSourceToken = async () => {
+  const source = firebaseAuth.getAllAccounts().find(({ user }) => user.email === SOURCE_ACCOUNT);
+  if (!source) fail(`Run firebase login:add ${SOURCE_ACCOUNT}`);
+  // firebase-tools는 한 프로세스에서 먼저 받은 열쇠를 다시 돌려주므로, 다른 계정은 따로 켜서 받는다.
+  const child = spawnSync(process.execPath, ['-e', `
+    const auth = require(${JSON.stringify(path.join(firebaseToolsRoot, 'lib/auth'))});
+    const account = auth.getAllAccounts().find(({ user }) => user.email === process.argv[1]);
+    auth.getAccessToken(account.tokens.refresh_token, String(account.tokens.scope || '').split(/\\s+/).filter(Boolean))
+      .then(result => { process.stdout.write(result.access_token || result); process.exit(0); });
+  `, SOURCE_ACCOUNT], { encoding: 'utf8' });
+  if (child.status !== 0 || !child.stdout) fail(`Unable to read the source login: firebase login:add ${SOURCE_ACCOUNT}`);
+  return child.stdout.trim();
 };
 const listDocuments = async (projectId, collectionPath, token, pageSize = 300) => {
   const documents = [];
@@ -219,7 +222,7 @@ if (sourceStatsOverride) {
   sourceMethod = 'authenticated-admin-ui';
   sourceStats = { ...sourceStatsOverride, today_date: today };
 } else {
-  const sourceToken = await signInSourceAnonymously();
+  const sourceToken = await getSourceToken();
   // 구형 앱이 매 읽기 완료 때 갱신하는 summary/global 한 문서만 읽는다.
   // users 풀스캔은 무료 Firestore 읽기 할당량을 크게 소모하므로 자동화에서 사용하지 않는다.
   const sourceSummary = await getSourceDocument('summary/global', sourceToken);

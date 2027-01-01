@@ -2,6 +2,7 @@ import { DEFAULT_DEPARTMENTS } from '../data/departments';
 import { getMembershipList, belongsToDepartment, belongsToSubgroup } from './memberships';
 import { getDaysRead, getPlanProgressRate } from './helpers';
 import { rankWeeklyMembers } from './weeklyRanking.js';
+import { resetPastYearProgress } from './annualReading.js';
 import { hasVerifiedCommunityProgress } from './rosterMembers.js';
 
 // Firestore 문서는 uid별 1개지만, 잘못 합쳐진 입력이 와도 교회/그룹 지표에서
@@ -86,7 +87,7 @@ export const calculateSubgroupStats = (members, communities) => {
                 return sum + getPlanProgressRate(member);
             }, 0) / progressMemberCount)
             : 0;
-        const totalScore = progressMembers.reduce((sum, m) => sum + (m.score || 0), 0);
+        const totalScore = progressMembers.reduce((sum, m) => sum + (resetPastYearProgress(m).score || 0), 0);
 
         stats[JSON.stringify([departmentId, subgroupId || subgroupName])] = {
             rate,
