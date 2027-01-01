@@ -10,7 +10,19 @@ import {
   PUBLIC_NATIONAL_RANKING_LIMIT,
   PUBLIC_NATIONAL_RANKING_SCHEMA_VERSION,
   PUBLIC_NATIONAL_RANKING_STATUS,
+  normalizeNationalRaceLeaders,
+  normalizeNationalRaceMe,
+  normalizePublicNationalRaceTotal,
+  PERSONAL_MEMBER_NAME,
 } from '../src/utils/publicNationalRanking.js';
+import {
+  churchColors,
+  NATIONAL_RACE_LABEL_LIMIT,
+  racePosition,
+  raceTicks,
+  selectNationalRacers,
+  shortChurchName,
+} from '../src/utils/nationalRace.js';
 
 const validEntries = Array.from({ length: PUBLIC_NATIONAL_RANKING_LIMIT }, (_, index) => ({
   rank: index + 1, churchName: `교회 ${index + 1}`, maskedName: '이＊암', days: 400 - index,
@@ -87,5 +99,65 @@ assert.equal(
   packageJson.scripts['sync:national-ranking'],
   'node scripts/sync-national-reading-ranking.mjs',
 );
+
+// ── 전국 통독 레이스(1/1 목사님 "이대로 넣기") ──
+const row = (rank, churchName, maskedName, days) => ({ rank, churchName, maskedName, days });
+const leaders = [row(61, PERSONAL_MEMBER_NAME, '혼＊일', 29), row(62, '나교회', '나＊두', 19)];
+assert.deepEqual(normalizeNationalRaceLeaders(leaders), leaders, '50위 밖 교회 선두(개인회원 포함)를 받아야 합니다.');
+assert.deepEqual(normalizeNationalRaceLeaders([row(62, '나교회', '나둘째', 19)]), [], '가리지 않은 이름은 레이스에서도 거부해야 합니다.');
+assert.deepEqual(normalizeNationalRaceLeaders([row(3, '나교회', '나＊두', 19)]), [], '선두는 50위 밖이어야 합니다.');
+assert.deepEqual(normalizeNationalRaceLeaders([leaders[1], leaders[0]]), [], '선두는 앞선 순서여야 합니다.');
+assert.deepEqual(normalizeNationalRaceMe(row(63, '나교회', '나＊째', 18)), row(63, '나교회', '나＊째', 18), '50위 밖 나도 진짜 등수로 받습니다.');
+assert.equal(normalizeNationalRaceMe(row(63, '나교회', '나둘째', 18)), null, '가리지 않은 내 이름은 거부해야 합니다.');
+assert.equal(normalizeNationalRaceMe(null), null);
+assert.equal(normalizePublicNationalRaceTotal({ ...snapshot, national_ranking_total: 196 }, 2027), 196);
+assert.equal(normalizePublicNationalRaceTotal(snapshot, 2027), 50, '예전 문서(전체 인원 없음)는 순위 수로 대신합니다.');
+assert.equal(shortChurchName(PERSONAL_MEMBER_NAME), '개인');
+assert.equal(shortChurchName('성서교회'), '성서');
+
+// 지도: 1등은 75%쯤, 365일은 천국성(1), 2독도 밖으로 나가지 않음. 눈금은 반듯한 수 3~4개.
+for (const lead of [1, 18, 120, 274, 365, 400]) {
+  const position = racePosition(Math.min(lead, 365), lead);
+  assert.ok(position >= 0.7 && position <= 1, `1등 ${lead}일 자리 ${position}`);
+  assert.equal(racePosition(365, lead), 1);
+  assert.equal(racePosition(730, lead), 1, '2독도 천국성을 넘지 않습니다.');
+}
+assert.deepEqual(raceTicks(18), [5, 10, 15]);
+assert.deepEqual(raceTicks(120), [25, 50, 75, 100]);
+assert.deepEqual(raceTicks(120, 3), [40, 80, 120]);
+assert.deepEqual(raceTicks(400), [100, 200, 300]);
+for (const lead of [9, 18, 45, 120, 200, 300, 365]) { // 8일 아래는 반듯한 수가 2개뿐일 수 있음
+  const ticks = raceTicks(lead);
+  assert.ok(ticks.length >= 3 && ticks.length <= 4, `1등 ${lead}일 눈금 ${ticks}`);
+}
+
+// 지도에 올릴 분: 앞선 15 + 교회마다 맨 앞 한 분 + 나, 모두 30명까지(나는 늘 포함).
+const manyEntries = Array.from({ length: 50 }, (_, index) => row(index + 1, `교회${index}`, '이＊암', 400 - index));
+const manyLeaders = Array.from({ length: 40 }, (_, index) => row(51 + index, `먼교회${index}`, '김＊수', 300 - index));
+const me = row(500, '먼교회99', '박＊호', 1);
+const racers = selectNationalRacers({ entries: manyEntries, leaders: manyLeaders, me });
+assert.equal(racers.length, NATIONAL_RACE_LABEL_LIMIT);
+assert.equal(racers.at(-1).isMe, true, '교회가 많아도 나는 늘 지도에 나옵니다.');
+assert.deepEqual(racers.slice(0, 15).map(r => r.rank), Array.from({ length: 15 }, (_, i) => i + 1));
+const few = selectNationalRacers({ entries: [row(1, '가교회', '홍＊동', 5), row(2, '가교회', '김＊수', 4)], me: row(2, '가교회', '김＊수', 4) });
+assert.equal(few.length, 2, '50위 안의 나는 두 번 나오지 않습니다.');
+assert.equal(few[1].isMe, true);
+const firstScreen = selectNationalRacers({ entries: manyEntries, leaders: manyLeaders, top: 10, withLeaders: false });
+assert.equal(firstScreen.length, 10, '첫 화면 레이스는 앞선 열 분만.');
+const colors = churchColors([...manyEntries, ...manyLeaders]);
+assert.equal(new Set(colors.values()).size, colors.size, '교회가 수십 곳이어도 색이 겹치지 않습니다.');
+
+const raceMap = fs.readFileSync('src/components/NationalRaceMap.jsx', 'utf8');
+const rankingModal = fs.readFileSync('src/components/modals/NationalRankingModal.jsx', 'utf8');
+const capacityApi = fs.readFileSync('src/utils/capacityApi.js', 'utf8');
+assert.doesNotMatch(raceMap + rankingModal, /innerHTML|dangerouslySetInnerHTML/, '이름표는 React가 글로 넣어야 합니다.');
+assert.doesNotMatch(raceMap + rankingModal + rankingComponent, /누르면/, '화면에 사용법 글을 넣지 않습니다.');
+assert.match(raceMap, /prefers-reduced-motion/);
+assert.match(raceMap, /aria-label=\{spoken\}/);
+assert.match(raceMap, /mountain-back[\s\S]*mountain-front[\s\S]*천국성/, '천로역정 레이스의 하늘·산·천국성 모습을 씁니다.');
+assert.match(rankingModal, /race: true/, '새 화면만 레이스 표시를 보냅니다.');
+assert.match(capacityApi, /race \? \{ race: true \} : \{\}/, '표시 없는 요청은 예전과 같습니다.');
+assert.match(rankingComponent, /<NationalRaceMap/);
+assert.doesNotMatch(rankingComponent, /truncate/, '긴 교회 이름을 …로 자르지 않습니다.');
 
 console.log('✅ 전국 통독 개인 가린이름 50위·기본 5위·펼치기 계약 검증 통과');

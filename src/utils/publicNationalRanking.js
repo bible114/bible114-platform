@@ -85,3 +85,45 @@ export const normalizePublicNationalRankingSnapshot = (value, year = getCalendar
     }
     return normalizePublicNationalRanking(value.national_ranking);
 };
+
+// 전국 레이스 재료: 50위 밖 교회마다 맨 앞 한 분(leaders), 로그인한 본인(me), 1일 이상 읽은 전체 인원(total).
+export const PERSONAL_MEMBER_NAME = '개인회원';
+export const NATIONAL_RACE_LEADER_LIMIT = 300;
+
+const normalizeRaceEntry = entry => {
+    if (!exactKeys(entry, ['rank', 'churchName', 'maskedName', 'days'])) return null;
+    const rank = safePositiveInteger(entry.rank);
+    const days = safePositiveInteger(entry.days);
+    const churchName = typeof entry.churchName === 'string' ? entry.churchName.trim() : '';
+    const maskedName = typeof entry.maskedName === 'string' ? cleanMaskedName(entry.maskedName) : '';
+    if (!rank || !days || !churchName || churchName.length > 120 || !isMaskedName(maskedName)) return null;
+    return { rank, churchName, maskedName, days };
+};
+
+// 50위 밖 선두들: 등수는 50보다 크고, 앞선 순서대로여야 한다. 하나라도 이상하면 모두 버린다.
+export const normalizeNationalRaceLeaders = value => {
+    if (!Array.isArray(value) || value.length > NATIONAL_RACE_LEADER_LIMIT) return [];
+    const normalized = [];
+    for (const entry of value) {
+        const row = normalizeRaceEntry(entry);
+        const previous = normalized.at(-1);
+        if (!row || row.rank <= PUBLIC_NATIONAL_RANKING_LIMIT
+            || (previous && (previous.days < row.days || previous.rank > row.rank))) return [];
+        normalized.push(row);
+    }
+    return normalized;
+};
+
+export const normalizeNationalRaceMe = value => (value === null ? null : normalizeRaceEntry(value));
+
+export const normalizeNationalRaceTotal = (value, entries = []) => (
+    Number.isSafeInteger(value) && value >= entries.length ? value : entries.length
+);
+
+// 로그인 전 첫 화면: 공개 문서에 함께 저장된 전체 인원
+export const normalizePublicNationalRaceTotal = (value, year = getCalendarYearKst()) => (
+    normalizeNationalRaceTotal(
+        value?.national_ranking_total,
+        normalizePublicNationalRankingSnapshot(value, year),
+    )
+);

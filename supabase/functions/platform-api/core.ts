@@ -111,7 +111,11 @@ export type PlatformApiRequest =
     orgId: string;
     projectionVersion: 1 | 2;
   }
-  | { action: typeof GET_NATIONAL_RANKING_ACTION; requestId: string }
+  | {
+    action: typeof GET_NATIONAL_RANKING_ACTION;
+    requestId: string;
+    race?: true;
+  }
   | {
     action: typeof GET_READING_CALENDAR_ACTION;
     requestId: string;
@@ -616,10 +620,21 @@ export const parsePlatformApiRequest = (body: unknown): PlatformApiRequest => {
     }
     return { action, requestId, year: Number(year) };
   }
-  if (
-    action === ENSURE_UNAFFILIATED_CHURCH_ACTION ||
-    action === GET_NATIONAL_RANKING_ACTION
-  ) {
+  if (action === GET_NATIONAL_RANKING_ACTION) {
+    // 새 화면만 race:true를 보낸다. 없으면 옛 화면과 같은 응답을 준다.
+    const allowedKeys = new Set(["action", "requestId", "race"]);
+    const race = (body as Record<string, unknown>).race;
+    if (
+      Object.keys(body).some((key) => !allowedKeys.has(key)) ||
+      ("race" in body && race !== true)
+    ) {
+      throw new PlatformApiRequestError("INVALID_PAYLOAD");
+    }
+    return race === true
+      ? { action, requestId, race: true }
+      : { action, requestId };
+  }
+  if (action === ENSURE_UNAFFILIATED_CHURCH_ACTION) {
     const allowedKeys = new Set(["action", "requestId"]);
     if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
       throw new PlatformApiRequestError("INVALID_PAYLOAD");

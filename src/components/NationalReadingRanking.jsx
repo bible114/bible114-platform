@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { formatNationalReadingProgress } from '../utils/publicNationalRanking';
+import NationalRaceMap, { selectNationalRacers } from './NationalRaceMap';
 
 const rankStyle = rank => {
     if (rank === 1) return 'bg-[#ac7b29] text-[#191919]';
@@ -8,8 +9,10 @@ const rankStyle = rank => {
     return 'bg-[#ecece6] text-[#5f675f]';
 };
 
-const NationalReadingRanking = ({ entries = [] }) => {
+const NationalReadingRanking = ({ entries = [], total = 0 }) => {
     const [showAll, setShowAll] = useState(false);
+    // 로그인 전에는 레이스에 앞선 열 분만 올린다.
+    const racers = useMemo(() => selectNationalRacers({ entries, top: 10, withLeaders: false }), [entries]);
     if (!Array.isArray(entries) || entries.length === 0) return null;
     const visibleEntries = showAll ? entries : entries.slice(0, 5);
 
@@ -29,6 +32,9 @@ const NationalReadingRanking = ({ entries = [] }) => {
                         {showAll ? '접기' : `전체 ${entries.length}명 보기`}
                     </button>
                 )}
+            </div>
+            <div className="px-3 pb-4">
+                <NationalRaceMap racers={racers} total={Math.max(total, entries.length)} />
             </div>
             <ol
                 className="h-[270px] snap-y snap-mandatory overflow-y-auto overscroll-contain border-t border-hairline [scrollbar-color:rgba(43,58,42,0.18)_transparent] [scrollbar-width:thin]"
@@ -50,8 +56,8 @@ const NationalReadingRanking = ({ entries = [] }) => {
                                 {entry.rank}
                             </span>
                             <div className="min-w-0 flex-1" aria-hidden="true">
-                                <p className="truncate text-[16px] text-ink">
-                                    {entry.churchName} · <span className="font-bold">{entry.maskedName}</span>
+                                <p className="break-keep text-[16px] text-ink [overflow-wrap:anywhere]">
+                                    {entry.churchName} · <span className="whitespace-nowrap font-bold">{entry.maskedName}</span>
                                 </p>
                                 <p className="text-[15px] tabular-nums text-ink/75">
                                     {progressText}

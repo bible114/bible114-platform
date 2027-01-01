@@ -4,7 +4,11 @@ import {
     PlatformApiError,
     splitNtRounds,
 } from './platformApi.js';
-import { normalizePublicNationalRanking } from './publicNationalRanking.js';
+import {
+    normalizeNationalRaceLeaders,
+    normalizeNationalRaceMe,
+    normalizePublicNationalRanking,
+} from './publicNationalRanking.js';
 
 const COMMUNITY_PROGRESS_RESPONSE_KEYS = new Set([
     'ok', 'action', 'requestId', 'members', 'rebuilt',
@@ -24,6 +28,9 @@ const COMMUNITY_PROGRESS_PLAN_IDS = new Set([
 ]);
 const NATIONAL_RANKING_RESPONSE_KEYS = new Set([
     'ok', 'action', 'requestId', 'year', 'updatedAt', 'entries',
+]);
+const NATIONAL_RACE_RESPONSE_KEYS = new Set([
+    ...NATIONAL_RANKING_RESPONSE_KEYS, 'leaders', 'total', 'me',
 ]);
 const READING_CALENDAR_RESPONSE_KEYS = new Set([
     'ok', 'action', 'requestId', 'year', 'dates', 'readDays',
@@ -150,10 +157,12 @@ export const getCommunityProgress = (orgId, options = {}) => {
         });
 };
 
+// options.race가 있으면 새 레이스 재료(leaders·total·me)까지 받는다. 없으면 옛 응답 그대로.
 export const getNationalRanking = (options = {}) => {
     const requestId = options.requestId || createRequestId();
-    return callPlatformApi('getNationalRanking', {}, { ...options, requestId }).then(result => {
-        const entries = hasExactKeys(result, NATIONAL_RANKING_RESPONSE_KEYS)
+    const race = options.race === true;
+    return callPlatformApi('getNationalRanking', race ? { race: true } : {}, { ...options, requestId }).then(result => {
+        const entries = hasExactKeys(result, race ? NATIONAL_RACE_RESPONSE_KEYS : NATIONAL_RANKING_RESPONSE_KEYS)
             ? normalizePublicNationalRanking(result.entries)
             : [];
         if (result?.ok !== true || result.action !== 'getNationalRanking' || result.requestId !== requestId
@@ -162,7 +171,15 @@ export const getNationalRanking = (options = {}) => {
             || !Array.isArray(result.entries) || entries.length !== result.entries.length) {
             throw invalidResponse('전국 순위를 안전하게 확인하지 못했습니다.');
         }
-        return { year: result.year, updatedAt: result.updatedAt, entries };
+        if (!race) return { year: result.year, updatedAt: result.updatedAt, entries };
+        const leaders = normalizeNationalRaceLeaders(result.leaders);
+        const me = normalizeNationalRaceMe(result.me);
+        if (!Array.isArray(result.leaders) || leaders.length !== result.leaders.length
+            || (result.me !== null && !me)
+            || !isSafeIntegerInRange(result.total, entries.length + leaders.length, Number.MAX_SAFE_INTEGER)) {
+            throw invalidResponse('전국 순위를 안전하게 확인하지 못했습니다.');
+        }
+        return { year: result.year, updatedAt: result.updatedAt, entries, leaders, total: result.total, me };
     });
 };
 

@@ -26,7 +26,7 @@ import { getCalendarYearKst } from '../utils/annualReading.js';
 import NationalReadingRanking from './NationalReadingRanking';
 import { FourTimesSection, HowToReadSection, TodayReadingCard } from './LandingSections';
 import MobileSessionNotice from './MobileSessionNotice';
-import { normalizePublicNationalRankingSnapshot } from '../utils/publicNationalRanking';
+import { normalizePublicNationalRaceTotal, normalizePublicNationalRankingSnapshot } from '../utils/publicNationalRanking';
 import { getAuthSessionValue } from '../utils/authSessionStorage';
 import { detectMobileSessionContext, isInAppBrowserContext } from '../utils/mobileSessionContext';
 
@@ -95,6 +95,7 @@ const LoginView = ({
     });
     const [statsLoading, setStatsLoading] = useState(true);
     const [nationalRanking, setNationalRanking] = useState([]);
+    const [nationalRaceTotal, setNationalRaceTotal] = useState(0);
 
     useEffect(() => {
         if (!db) {
@@ -114,6 +115,7 @@ const LoginView = ({
                         chapters_read_today: d.today_date === today ? (d.readers_today || 0) : 0,
                     });
                     setNationalRanking(normalizePublicNationalRankingSnapshot(d));
+                    setNationalRaceTotal(normalizePublicNationalRaceTotal(d));
                 } else {
                     // platformStats 없으면 공개 디렉토리로 교회 수만 추정
                     // (churches 컬렉션은 Phase 3부터 미인증 read 불가)
@@ -1240,7 +1242,7 @@ const LoginView = ({
                 </div>
                 {nationalRanking.length > 0 && (
                     <div className="mt-5">
-                        <NationalReadingRanking entries={nationalRanking} />
+                        <NationalReadingRanking entries={nationalRanking} total={nationalRaceTotal} />
                     </div>
                 )}
             </section>

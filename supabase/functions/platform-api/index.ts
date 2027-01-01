@@ -770,7 +770,11 @@ Deno.serve(async (request) => {
     }
 
     if (parsed.action === "getNationalRanking") {
-      const result = await getNationalRanking(service, verifiedUser);
+      const result = parsed.race === true
+        ? await getNationalRanking(service, verifiedUser, undefined, {
+          race: true,
+        })
+        : await getNationalRanking(service, verifiedUser);
       return jsonResponse(origin, 200, {
         ok: true,
         action: parsed.action,
