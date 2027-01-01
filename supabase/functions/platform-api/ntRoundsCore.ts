@@ -57,6 +57,16 @@ export const ntLifetimeDiscount = (value: NtRoundsSource): number => {
   return rounds - Math.floor(rounds / NT_ROUNDS_PER_READING);
 };
 
+/** 그해 독수에서 뺄, 아직 1독이 안 된 신약 횟수 */
+export const ntYearDiscount = (value: NtRoundsSource, year: number): number => {
+  if (count(value.ntRoundsYear) !== year) return 0;
+  const rounds = count(value.ntRounds);
+  return ntLifetimeDiscount({ ntRounds: rounds }) -
+    ntLifetimeDiscount({
+      ntRounds: Math.min(count(value.ntRoundsYearBase), rounds),
+    });
+};
+
 /** 두 계정 기록을 합칠 때. 올해 독수를 더하지 않으면 새 계정의 올해분도 더하지 않는다. */
 export const mergeNtRounds = (
   legacy: NtRoundsSource,

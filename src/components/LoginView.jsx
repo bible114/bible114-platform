@@ -22,6 +22,7 @@ import {
     shouldShowSocialLoginTransition,
 } from '../utils/socialLoginTransition';
 import IntroVideoCard from './IntroVideoCard';
+import { getCalendarYearKst } from '../utils/annualReading.js';
 import NationalReadingRanking from './NationalReadingRanking';
 import { FourTimesSection, HowToReadSection, TodayReadingCard } from './LandingSections';
 import MobileSessionNotice from './MobileSessionNotice';
@@ -109,7 +110,7 @@ const LoginView = ({
                     setStats({
                         total_churches: d.total_churches || 0,
                         total_readers: d.total_readers || 0,
-                        finished_total: d.finished_total || 0,
+                        finished_total: d.finished_year === getCalendarYearKst() ? (d.finished_total || 0) : 0,
                         chapters_read_today: d.today_date === today ? (d.readers_today || 0) : 0,
                     });
                     setNationalRanking(normalizePublicNationalRankingSnapshot(d));
@@ -1189,7 +1190,7 @@ const LoginView = ({
     const platformStats = [
         { num: statsLoading ? '…' : stats.total_churches.toString(), label: '함께하는 교회' },
         { num: statsLoading ? '…' : stats.total_readers.toLocaleString(), label: '참여 성도' },
-        { num: statsLoading ? '…' : stats.finished_total.toLocaleString(), label: '누적 완독' },
+        { num: statsLoading ? '…' : stats.finished_total.toLocaleString(), label: '올해 완독' },
         ...(statsLoading || stats.chapters_read_today > 0
             ? [{ num: statsLoading ? '…' : stats.chapters_read_today.toLocaleString(), label: '오늘 읽은 성도' }]
             : []),

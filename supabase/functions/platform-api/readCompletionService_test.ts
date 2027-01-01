@@ -579,6 +579,7 @@ Deno.test("같은 날 추가 읽기로 365일을 마치면 독자 수는 두고 
       today_date: TODAY,
       readers_today: 8,
       finished_total: 2,
+      finished_year: Number(TODAY.slice(-4)),
     },
   });
   const request = input({ day: 365 });
@@ -614,9 +615,12 @@ Deno.test("같은 날 추가 읽기로 365일을 마치면 독자 수는 두고 
   );
 });
 
-Deno.test("2027년부터 신약일독은 세 번째에만 누적 완독이 오르고 명부에도 횟수를 남긴다", async () => {
+Deno.test("2027년부터 신약일독은 세 번째에만 올해 완독이 오르고 명부에도 횟수를 남긴다", async () => {
   const today = "Wed Jul 14 2027";
-  for (const before of [0, 1, 2]) {
+  // 지난해 숫자가 남아 있으면 올해 첫 완독이 1이 된다.
+  for (
+    const [before, finishedYear] of [[0, 2027], [1, 2027], [2, 2027], [2, 2026]]
+  ) {
     const harness = createHarness({
       [`users/${UID}`]: baseUser({
         planId: "nt_new",
@@ -643,6 +647,7 @@ Deno.test("2027년부터 신약일독은 세 번째에만 누적 완독이 오�
         today_date: today,
         readers_today: 8,
         finished_total: 2,
+        finished_year: finishedYear,
       },
     });
     const request = input({ cycle: before + 1, day: 365 });
@@ -667,7 +672,7 @@ Deno.test("2027년부터 신약일독은 세 번째에만 누적 완독이 오�
     }
     assertEquals(
       harness.state.get("settings/platformStats")?.finished_total,
-      before === 2 ? 3 : 2,
+      finishedYear === 2026 ? 1 : before === 2 ? 3 : 2,
       `finished_total ${before}`,
     );
   }

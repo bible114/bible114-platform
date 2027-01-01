@@ -310,11 +310,11 @@ const PlatformAdminView = ({
         setStatsRefreshing(true);
         try {
             const preview = await rebuildPlatformStats({ dryRun: true }, { expectedUid: currentUser?.uid });
-            const summary = `공동체 ${preview.current.total_churches ?? '-'} → ${preview.expected.total_churches}\n독자 ${preview.current.total_readers ?? '-'} → ${preview.expected.total_readers}\n오늘 독자 ${preview.current.readers_today ?? '-'} → ${preview.expected.readers_today}\n누적 완독 ${preview.current.finished_total ?? '-'} → ${preview.expected.finished_total}\n회원 통계 표식 보정 ${preview.markerBackfill.total}명`;
+            const summary = `공동체 ${preview.current.total_churches ?? '-'} → ${preview.expected.total_churches}\n독자 ${preview.current.total_readers ?? '-'} → ${preview.expected.total_readers}\n오늘 독자 ${preview.current.readers_today ?? '-'} → ${preview.expected.readers_today}\n올해 완독 ${preview.current.finished_total ?? '-'} → ${preview.expected.finished_total}\n회원 통계 표식 보정 ${preview.markerBackfill.total}명`;
             if (preview.changed.length === 0 && preview.markerBackfill.total === 0) { alert(`✅ 통계가 이미 정확합니다.\n\n${summary}`); return; }
             if (!confirm(`서버 전수 재계산 결과를 반영할까요?\n\n${summary}`)) return;
             const applied = await rebuildPlatformStats({ dryRun: false }, { expectedUid: currentUser?.uid });
-            alert(`✅ 통계 재계산 완료\n\n공동체 ${applied.expected.total_churches}개 / 독자 ${applied.expected.total_readers}명 / 누적 완독 ${applied.expected.finished_total}회 / 회원 표식 ${applied.markerBackfill.total}명 보정`);
+            alert(`✅ 통계 재계산 완료\n\n공동체 ${applied.expected.total_churches}개 / 독자 ${applied.expected.total_readers}명 / 올해 완독 ${applied.expected.finished_total}회 / 회원 표식 ${applied.markerBackfill.total}명 보정`);
         } catch (e) {
             alert('갱신 실패: ' + e.message);
         } finally {

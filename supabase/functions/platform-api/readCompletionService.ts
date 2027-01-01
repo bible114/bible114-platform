@@ -94,6 +94,7 @@ type PlatformStatsDocument = {
   today_date?: unknown;
   readers_today?: unknown;
   finished_total?: unknown;
+  finished_year?: unknown;
 };
 
 export type CompleteReadFreshState = {
@@ -1027,19 +1028,24 @@ const executeCompleteRead = async (
           : 1;
         statsUpdate.today_date = calendarDate;
       }
-      // 신약일독은 3회째에만 누적 완독이 1 오른다.
+      // 첫 화면의 완독 수는 올해 것만 센다. 해가 바뀌면 0부터 다시 시작한다(2027/1/1 목사님).
+      // 신약일독은 3회째에만 1 오른다.
       const finishedReadings = Number(result.summary.completedRound) -
         (ntLifetimeDiscount(nextUser) - ntLifetimeDiscount(user));
       if (finishedReadings > 0) {
-        statsUpdate.finished_total = safeAdd(
-          requireSafeInteger(
-            previous.finished_total,
+        const finishedYear = new Date(todayTimestamp).getUTCFullYear();
+        statsUpdate.finished_total = previous.finished_year === finishedYear
+          ? safeAdd(
+            requireSafeInteger(
+              previous.finished_total,
+              "platformStats.finished_total",
+              { fallback: 0 },
+            ),
+            finishedReadings,
             "platformStats.finished_total",
-            { fallback: 0 },
-          ),
-          finishedReadings,
-          "platformStats.finished_total",
-        );
+          )
+          : finishedReadings;
+        statsUpdate.finished_year = finishedYear;
       }
       writes.push(dependencies.updateWrite(
         service.projectId,

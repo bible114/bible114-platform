@@ -1,4 +1,4 @@
-import { ntLifetimeDiscount } from "./ntRoundsCore.ts";
+import { ntYearDiscount } from "./ntRoundsCore.ts";
 import { PlatformError } from "../_shared/errors.ts";
 import {
   commitWrites,
@@ -7,7 +7,10 @@ import {
   listCollectionDocuments,
   updateWrite,
 } from "../_shared/firestore.ts";
-import { getLegacyCalendarDateStringKst } from "../_shared/time.ts";
+import {
+  getCalendarDateKst,
+  getLegacyCalendarDateStringKst,
+} from "../_shared/time.ts";
 import {
   normalizeAdminChurchDocumentId,
   UNAFFILIATED_CHURCH_ID,
@@ -170,8 +173,9 @@ export const rebuildPlatformStats = async (
     throw new PlatformError("INTERNAL");
   }
   const today = getLegacyCalendarDateStringKst(now);
+  const year = Number(getCalendarDateKst(now).slice(0, 4));
   const externalTotal = (
-    key: "total_readers" | "finished_total" | "readers_today",
+    key: "total_readers" | "readers_today",
     onlyToday = false,
   ) =>
     enabledExternalSources
@@ -194,21 +198,40 @@ export const rebuildPlatformStats = async (
     ),
     finished_total: safeAdd(
       activeUsers.reduce((sum, { data }) => {
-        const readCount = safeCount(data.readCount || 1);
+        if (data.readingYear !== year) return sum;
         return safeAdd(
           sum,
-          Math.max(readCount - 1 - ntLifetimeDiscount(data), 0),
-          "누적 완독",
+          Math.max(
+            safeCount(data.yearCompletedRounds) - ntYearDiscount(data, year),
+            0,
+          ),
+          "올해 완독",
         );
       }, 0),
-      externalTotal("finished_total"),
-      "누적 완독",
+      enabledExternalSources
+        .filter(({ data }) => data.finished_year === year)
+        .reduce(
+          (sum, { data }) =>
+            safeAdd(
+              sum,
+              safeCount(data.finished_total),
+              "외부 finished_total",
+            ),
+          0,
+        ),
+      "올해 완독",
     ),
     today_date: today,
   };
   const expectedKeys = Object.keys(expected) as Array<keyof typeof expected>;
   const currentValues = Object.fromEntries(
-    expectedKeys.map((key) => [key, current?.data[key] ?? null]),
+    expectedKeys.map((key) => [
+      key,
+      // 지난해까지의 완독 수가 남아 있으면 올해 값이 아닌 것으로 본다.
+      key === "finished_total" && current?.data.finished_year !== year
+        ? null
+        : current?.data[key] ?? null,
+    ]),
   );
   const changed = expectedKeys.filter((key) =>
     currentValues[key] !== expected[key]
@@ -263,6 +286,7 @@ export const rebuildPlatformStats = async (
       "settings/platformStats",
       {
         ...expected,
+        finished_year: year,
         updatedAt: now,
         rebuiltAt: now,
         rebuiltBy: uid,
@@ -270,6 +294,7 @@ export const rebuildPlatformStats = async (
       {
         updateMask: [
           ...expectedKeys,
+          "finished_year",
           "updatedAt",
           "rebuiltAt",
           "rebuiltBy",

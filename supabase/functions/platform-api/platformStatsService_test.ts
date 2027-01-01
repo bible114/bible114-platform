@@ -96,7 +96,9 @@ Deno.test("통계 재계산은 활성 사용자와 실제 공동체 스냅샷을
           }),
           document("users/member", {
             role: "member",
-            readCount: 4,
+            readCount: 9,
+            readingYear: 2026,
+            yearCompletedRounds: 3,
             lastReadDate: "Fri Jul 17 2026",
           }),
           document("users/test-account", {
@@ -123,6 +125,7 @@ Deno.test("통계 재계산은 활성 사용자와 실제 공동체 스냅샷을
           total_readers: 205,
           readers_today: 17,
           finished_total: 42,
+          finished_year: 2026,
           today_date: "Fri Jul 17 2026",
         }),
         document("platformExternalStats/stale", {
@@ -160,7 +163,7 @@ Deno.test("통계 재계산은 활성 사용자와 실제 공동체 스냅샷을
   assert(result.expected.total_readers === 212);
   assert(result.expected.total_churches === 2);
   assert(result.expected.readers_today === 19);
-  assert(result.expected.finished_total === 46);
+  assert(result.expected.finished_total === 45, "올해 완독만 센다");
   assert(result.externalSources.length === 2);
   assert(
     result.markerBackfill.total === 4 &&
@@ -215,6 +218,7 @@ Deno.test("통계 값이 같아도 marker 누락은 dry-run과 apply 대상이�
     total_churches: 1,
     readers_today: 0,
     finished_total: 0,
+    finished_year: 2026,
     today_date: "Fri Jul 17 2026",
   });
   const commits: FirestoreWrite[][] = [];

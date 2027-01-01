@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { getNtLifetimeDiscount } from '../src/utils/ntRounds.js';
+import { pathToFileURL } from 'node:url';
+import { getCalendarYearKst } from '../src/utils/annualReading.js';
+import { getNtYearDiscount } from '../src/utils/ntRounds.js';
 
 const SOURCE_PROJECT_ID = 'bible-sungseo';
 const SOURCE_ACCOUNT = 'admin@kimhaehangil.co.kr';
@@ -207,20 +209,22 @@ const maskedUpsertWrite = (documentPath, data, current) => ({
 });
 
 // 신약일독은 3회 = 1독(src/utils/ntRounds.js). 진도 일수는 읽은 날 그대로 센다.
-const completedReadings = data => Math.max(
-  safeCount(data.readCount, 1) - 1 - getNtLifetimeDiscount(data),
-  0,
-);
-
 const now = new Date();
 const today = legacyDateKst(now);
+const year = getCalendarYearKst(now);
+// 첫 화면의 완독 수는 올해 것만 센다(2027/1/1 목사님). 각자의 누적 독수는 그대로 둔다.
+const completedReadings = data => (data.readingYear === year
+  ? Math.max(safeCount(data.yearCompletedRounds) - getNtYearDiscount(data, year), 0)
+  : 0);
+const sungseoApp = process.env.SUNGSEO_APP_DIR || path.resolve('../성서교회');
+const { getYearFinishedCount } = await import(pathToFileURL(path.join(sungseoApp, 'src/utils/yearReadCount.js')).href);
 let sourceMethod = 'summary/global';
 let sourceStats;
 if (sourceStatsOverride) {
   // 운영 관리자 화면의 전체 회원 표와 오늘 통계에서 같은 시각에 읽은
   // 집계값만 받는다. 개인정보나 계정 토큰은 대상 프로젝트에 저장하지 않는다.
   sourceMethod = 'authenticated-admin-ui';
-  sourceStats = { ...sourceStatsOverride, today_date: today };
+  sourceStats = { ...sourceStatsOverride, today_date: today, finished_year: year };
 } else {
   const sourceToken = await getSourceToken();
   // 구형 앱이 매 읽기 완료 때 갱신하는 summary/global 한 문서만 읽는다.
@@ -241,7 +245,7 @@ if (sourceStatsOverride) {
   sourceStats = activeSourceUsers.reduce((stats, { data }) => {
     const readCount = Math.max(1, safeCount(data.readCount, 1));
     const currentDay = Math.min(365, Math.max(1, safeCount(data.currentDay, 1)));
-    stats.finished_total = safeAdd(stats.finished_total, completedReadings(data), 'source finished_total');
+    stats.finished_total = safeAdd(stats.finished_total, getYearFinishedCount(data, now), 'source finished_total');
     stats.total_progress_days = safeAdd(
       stats.total_progress_days,
       ((readCount - 1) * 365) + (currentDay - 1),
@@ -255,6 +259,7 @@ if (sourceStatsOverride) {
     finished_total: 0,
     total_progress_days: 0,
     today_date: today,
+    finished_year: year,
   });
 }
 
@@ -386,6 +391,7 @@ const expectedStats = {
     'finished_total',
   ),
   today_date: today,
+  finished_year: year,
 };
 const currentStatsValues = Object.fromEntries(
   Object.keys(expectedStats).map(key => [key, currentStats?.data?.[key] ?? null]),
